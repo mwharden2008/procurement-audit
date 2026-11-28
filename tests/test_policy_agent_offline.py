@@ -438,13 +438,21 @@ def test_non_it_request_does_not_need_the_catalog():
     assert code_checks(facts)["E4"]["applies"] is False
 
 
+POLICY_DOC = "9153808d-6e81-4669-8c3c-b44b3eb90efb"
+REFERENCE_DOC = "ae9e9746-9231-4688-8ce2-63f808cf8224"
+UNMAPPED_DOC = "00000000-0000-0000-0000-000000000000"
+DOCUMENT_OF = {"ref-1": REFERENCE_DOC, "chunk-0": POLICY_DOC, "chunk-1": UNMAPPED_DOC,
+               "chunk-2": POLICY_DOC}
+
+
 class FakeMekoWithSources(FakeMeko):
-    """Knowledge results that name their source document, as Meko may."""
+    """Knowledge results with the fields Meko's knowledgebase_search returns."""
 
     async def search_knowledge(self, conversation_id, query, limit=4):
         results = await super().search_knowledge(conversation_id, query, limit)
-        return [{**r, "metadata": {"source": "reference_data.json" if r["id"] == "ref-1"
-                                   else "procurement_policy.md"}} for r in results]
+        return [{**r, "document_id": DOCUMENT_OF[r["id"]], "metadata_filters": {},
+                 "distance": 0.25, "match_type": "semantic", "rank": rank, "rerank_score": 0.9}
+                for rank, r in enumerate(results, start=1)]
 
 
 def test_record_keeps_intake_fields_and_the_text_of_each_chunk():
@@ -459,13 +467,19 @@ def test_record_keeps_intake_fields_and_the_text_of_each_chunk():
     retrieved = {i for r in record["retrieval"] for i in r["chunk_ids"]}
     assert set(chunks) == retrieved                       # every chunk once, none missing
     assert chunks["ref-1"]["text"] == REFERENCE_TEXT
-    assert chunks["ref-1"]["source"] == "reference_data.json"
+    assert chunks["ref-1"]["document_id"] == REFERENCE_DOC
     assert len(chunks["ref-1"]["found_by"]) == len(record["retrieval"])
-    assert chunks["ref-1"]["meko_fields"] == {"metadata": {"source": "reference_data.json"}}
+    assert set(chunks["ref-1"]["meko_fields"]) == {"metadata_filters", "distance", "match_type",
+                                                   "rank", "rerank_score"}
     json.dumps(record)                                    # the record can be saved
 
 
-def test_chunk_source_is_left_blank_when_meko_gives_none():
+def test_document_id_is_left_blank_when_meko_gives_none():
     record = asyncio.run(decide(load_request("PR-004"), FakeMeko(),
                                 FakeModel(findings({"R2"})), "test-model"))
-    assert all(c["source"] is None for c in record["chunks"])
+    assert all(c["document_id"] is None for c in record["chunks"])
+
+
+def test_document_mapping_names_both_knowledge_base_files():
+    documents = json.loads((ROOT / "data/meko_documents.json").read_text(encoding="utf-8"))["documents"]
+    assert documents == {POLICY_DOC: "procurement_policy.md", REFERENCE_DOC: "reference_data.json"}

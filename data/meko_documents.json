@@ -1,0 +1,7 @@
+{
+  "note": "Meko knowledge base document IDs for the procurement-audit datapack, as of November 19, 2026. knowledgebase_search results give only document_id, not a file name. This is the one place the mapping is kept; update it if a document is re-uploaded. Not uploaded to Meko.",
+  "documents": {
+    "9153808d-6e81-4669-8c3c-b44b3eb90efb": "procurement_policy.md",
+    "ae9e9746-9231-4688-8ce2-63f808cf8224": "reference_data.json"
+  }
+}

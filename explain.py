@@ -3,8 +3,9 @@
 Run it with:  streamlit run explain.py
 
 It reads only local files: the saved decision records in runs/, the policy
-file policy/procurement_policy.md and the sample requests in
-data/purchase_requests.json. It does not call Meko or the model.
+file policy/procurement_policy.md, the sample requests in
+data/purchase_requests.json and the Meko document names in
+data/meko_documents.json. It does not call Meko or the model.
 
 Records written since November 28, 2026 also hold the fields the Intake agent
 extracted ("request") and the text of every chunk Meko returned ("chunks").
@@ -23,6 +24,7 @@ ROOT = Path(__file__).resolve().parent
 RUNS = Path(os.environ.get("EXPLAIN_RUNS_DIR") or ROOT / "runs")
 POLICY = ROOT / "policy" / "procurement_policy.md"
 REQUESTS = ROOT / "data" / "purchase_requests.json"
+DOCUMENTS = ROOT / "data" / "meko_documents.json"
 
 RULE_ORDER = ["R1", "R2", "R3", "R4", "R5", "R6", "E1", "E2", "E3", "E4", "E5", "E6"]
 
@@ -56,6 +58,13 @@ def load_requests():
     if not REQUESTS.exists():
         return {}
     return {r["request_id"]: r for r in json.loads(REQUESTS.read_text(encoding="utf-8"))}
+
+
+def load_documents():
+    """Meko document ID to file name, from data/meko_documents.json."""
+    if not DOCUMENTS.exists():
+        return {}
+    return json.loads(DOCUMENTS.read_text(encoding="utf-8")).get("documents", {})
 
 
 def load_policy():
@@ -111,8 +120,13 @@ def rule_name(rule, policy_rules):
     return f"{rule}. {info['title']}" if info else rule
 
 
-def source_name(chunk):
-    return chunk.get("source") or "source document not given by Meko"
+def source_name(chunk, documents):
+    """File name with the Meko document ID beside it; the ID alone if unmapped."""
+    document_id = chunk.get("document_id")
+    if not document_id:
+        return "no document ID given by Meko"
+    name = documents.get(document_id)
+    return f"{name} (document ID {document_id})" if name else f"document ID {document_id}"
 
 
 # ---------------------------------------------------------------- sections
@@ -263,7 +277,7 @@ def show_agent_steps(record):
         "- Stored a memory of the outcome in Meko so later requests can find it.")
 
 
-def show_meko_lookups(record):
+def show_meko_lookups(record, documents):
     facts = record["decision"]["computed_facts"]
     retrieval = record.get("retrieval") or []
     chunks = {c["id"]: c for c in record.get("chunks") or []}
@@ -277,11 +291,12 @@ def show_meko_lookups(record):
                     "text Meko returned and the document it came from.")
         for search in retrieval:
             found = [chunks[i] for i in search.get("chunk_ids", []) if i in chunks]
-            sources = sorted({source_name(c) for c in found})
+            sources = sorted({documents.get(c.get("document_id")) or c.get("document_id")
+                              or "unknown document" for c in found})
             with st.expander(f"{search['query']}  ({len(found)} piece(s) from "
                              f"{', '.join(sources) or 'no document'})"):
                 for chunk in found:
-                    st.markdown(f"**From:** {source_name(chunk)}")
+                    st.markdown(f"**From:** {source_name(chunk, documents)}")
                     st.code(chunk.get("text") or "(no text returned)", language=None,
                             wrap_lines=True)
     else:
@@ -364,6 +379,7 @@ def main():
         return
     policy_rules, tiers = load_policy()
     requests = load_requests()
+    documents = load_documents()
 
     request_id = st.selectbox(
         "Purchase request", list(records),
@@ -375,7 +391,7 @@ def main():
     show_request_summary(record, requests, tiers)
     show_deciding_rules(record, policy_rules)
     show_agent_steps(record)
-    show_meko_lookups(record)
+    show_meko_lookups(record, documents)
     show_checklist(record, policy_rules)
 
     st.subheader("Meko conversation ID")

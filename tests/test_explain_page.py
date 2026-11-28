@@ -14,7 +14,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from agents.workflow import decide
-from test_policy_agent_offline import FakeMekoWithSources, FakeModel, findings, load_request
+from test_policy_agent_offline import (POLICY_DOC, REFERENCE_DOC, UNMAPPED_DOC, FakeMeko,
+                                       FakeMekoWithSources, FakeModel, findings, load_request)
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "explain.py"
@@ -126,7 +127,17 @@ def test_new_record_shows_intake_fields_and_chunk_text_with_its_source(tmp_path,
     assert app.header[0].value == "Decision: REJECT"
     assert "Forklift lease, as saved by Intake" in text          # from the record, not the file
     assert "saved in the record" in text
-    assert "From:** reference_data.json" in text
-    assert "From:** procurement_policy.md" in text
+    assert f"From:** reference_data.json (document ID {REFERENCE_DOC})" in text
+    assert f"From:** procurement_policy.md (document ID {POLICY_DOC})" in text
+    lines = [m.value for m in app.markdown]
+    assert f"**From:** document ID {UNMAPPED_DOC}" in lines       # unmapped: ID only
     shown_code = [c.value for c in app.code]
     assert all(c["text"].strip() in shown_code for c in new["chunks"])  # st.code trims the end
+
+
+def test_chunk_without_a_document_id_says_so(tmp_path, monkeypatch):
+    new = asyncio.run(decide(load_request("PR-004"), FakeMeko(), FakeModel(findings({"R2"})),
+                             "test-model"))
+    (tmp_path / "PR-004.json").write_text(json.dumps(new), encoding="utf-8")
+    monkeypatch.setenv("EXPLAIN_RUNS_DIR", str(tmp_path))
+    assert "From:** no document ID given by Meko" in page_text(load_page(None))

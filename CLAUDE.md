@@ -30,9 +30,10 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `policy/procurement_policy.md` | Policy PROC-001: reject rules R1 to R6, escalate rules E1 to E6, tiers T1 to T4 |
 | `data/reference_data.json` | Department budgets, vendor list with statuses, pre-approved IT catalog |
 | `data/purchase_requests.json` | 19 sample requests, PR-001 to PR-019 |
+| `data/meko_documents.json` | Meko document ID to file name for the two knowledge base files (as of November 19, 2026). The only place this mapping is kept |
 | `data/expected_decisions.json` | Answer key. Never give it to the agents or upload it to Meko. |
 | `tests/reference_solver.py` | Plain-Python solver that checks the answer key (19 of 19) |
-| `tests/test_policy_agent_offline.py` | Offline tests of the three-agent flow, Meko and the model faked (30 tests) |
+| `tests/test_policy_agent_offline.py` | Offline tests of the three-agent flow, Meko and the model faked (31 tests) |
 | `agents/meko_client.py` | MCP client for Meko (streamable HTTP, Bearer API key, `mcp` 2.x) |
 | `agents/workflow.py` | Runs Intake, Policy and Approver for one request in one Meko conversation |
 | `agents/intake_agent.py` | Intake agent (step 1): opens the trace, checks and extracts the request fields |
@@ -44,7 +45,7 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `tests/test_explain_page.py` | Offline tests of the page (PR-004, PR-014, PR-016 and a new-format record) |
 | `run_one.py` | Decide one request: `python run_one.py PR-004` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all |
-| `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and source document of each chunk Meko returned); the current 19 predate that |
+| `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned); the current 19 predate that |
 
 ## How a decision is made
 
@@ -139,8 +140,8 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
 1. ~~Get the Policy agent to 19 of 19 live.~~ Done.
 2. ~~Add the Intake and Approver agents so three agents share one trace.~~ Done.
 3. ~~"Explain this decision" page for a non-technical reader.~~ Done: `explain.py`.
-   Chunk text and source appear only after the next live run; the source key Meko
-   uses is not yet confirmed (the code checks common keys and keeps all fields).
+   Chunk text and source appear only after the next live run. Meko gives only a
+   `document_id`; `data/meko_documents.json` maps it to the file name.
 4. Audit report generated from the trace data.
 5. Replay or resume of a failed run. `run_all.py` already resumes and retries a
    request that fails on incomplete reference data; a per-step replay from the

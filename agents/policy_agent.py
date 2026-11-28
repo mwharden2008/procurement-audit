@@ -106,30 +106,19 @@ def knowledge_queries(request):
     return queries
 
 
-SOURCE_KEYS = ("source", "document_name", "document", "file_name", "filename", "title")
-
-
-def chunk_source(result):
-    """The source document Meko gives for a chunk, or None if it gives none."""
-    for place in (result, result.get("metadata") if isinstance(result.get("metadata"), dict) else {}):
-        for key in SOURCE_KEYS:
-            if isinstance(place.get(key), str) and place[key].strip():
-                return place[key].strip()
-    return None
-
-
 def chunk_record(result):
     """What the decision record keeps about one retrieved chunk.
 
-    Every field Meko returned besides the text is kept under meko_fields, so
-    nothing is lost if the source document is under a key not listed above.
+    Meko gives the source as document_id only; data/meko_documents.json maps
+    it to a file name. Every other field Meko returned is kept under meko_fields.
     """
     return {
         "id": result["id"],
-        "source": chunk_source(result),
+        "document_id": result.get("document_id"),
         "text": result.get("chunk_text"),
         "found_by": [],
-        "meko_fields": {k: v for k, v in result.items() if k not in ("id", "chunk_text")},
+        "meko_fields": {k: v for k, v in result.items()
+                        if k not in ("id", "chunk_text", "document_id")},
     }
 
 
