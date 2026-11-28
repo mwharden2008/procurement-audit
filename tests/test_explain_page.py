@@ -1,15 +1,20 @@
 """Offline tests of the "explain this decision" page (explain.py).
 
-They load the page with Streamlit's test runner and read only runs/ and the
-policy file. Nothing calls Meko or the model.
+They load the page with Streamlit's test runner. The page reads only local
+files (runs/, the policy file and data/purchase_requests.json); records in the
+new format are made with the faked Meko and model. Nothing calls Meko or the model.
 """
 
 import ast
+import asyncio
 import json
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
+
+from agents.workflow import decide
+from test_policy_agent_offline import FakeMekoWithSources, FakeModel, findings, load_request
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "explain.py"
@@ -23,9 +28,16 @@ def load_page(request_id):
     app = AppTest.from_file(str(PAGE), default_timeout=30)
     app.run()
     assert not app.exception, app.exception
-    app.selectbox(key="request_id").set_value(request_id).run()
+    if request_id:
+        app.selectbox(key="request_id").set_value(request_id).run()
     assert not app.exception, app.exception
     return app
+
+
+def table_with(app, column):
+    tables = [d.value for d in app.dataframe if column in d.value.columns]
+    assert len(tables) == 1
+    return tables[0]
 
 
 def page_text(app):
@@ -54,7 +66,7 @@ def test_page_shows_the_recorded_decision(request_id):
 def test_checklist_lists_all_12_rules_as_recorded(request_id):
     checks = {c["rule"]: c for c in record(request_id)["decision"]["rule_checks"]}
     app = load_page(request_id)
-    checklist = app.dataframe[-1].value
+    checklist = table_with(app, "Applied")
     assert len(checklist) == 12
     for _, row in checklist.iterrows():
         check = checks[row["Rule"].split(".")[0]]
@@ -65,13 +77,12 @@ def test_checklist_lists_all_12_rules_as_recorded(request_id):
 def test_split_purchase_shows_the_earlier_request_from_memory():
     app = load_page("PR-014")
     assert "PR-013" in page_text(app)
-    earlier = [d.value for d in app.dataframe if "Memory ID" in d.value.columns]
-    assert earlier and list(earlier[0]["Request"]) == ["PR-013"]
+    assert list(table_with(app, "Memory ID")["Request"]) == ["PR-013"]
 
 
 def test_reject_decision_quotes_the_policy_wording():
     app = load_page("PR-004")
-    assert "The vendor is not on the Approved Vendor List, or its status is 'suspended'." in page_text(app)
+    assert "The vendor is not on the Approved Vendor List, or its status is \"suspended\"." in page_text(app)
 
 
 def test_page_does_not_import_meko_or_the_model():
@@ -82,4 +93,40 @@ def test_page_does_not_import_meko_or_the_model():
             imported |= {a.name.split(".")[0] for a in node.names}
         elif isinstance(node, ast.ImportFrom):
             imported.add((node.module or "").split(".")[0])
-    assert imported <= {"json", "re", "pathlib", "streamlit"}
+    assert imported <= {"json", "os", "re", "pathlib", "streamlit"}
+
+
+@pytest.mark.parametrize("request_id", ["PR-004", "PR-014", "PR-016"])
+def test_summary_of_a_current_record_comes_from_the_requests_file(request_id):
+    raw = load_request(request_id)
+    text = page_text(load_page(request_id))
+    for field in ("requester", "department", "vendor", "item", "request_date", "justification"):
+        assert raw[field] in text
+    assert "data/purchase_requests.json" in text
+
+
+def test_current_record_shows_queries_and_chunk_ids_in_a_collapsed_section():
+    saved = record("PR-004")
+    app = load_page("PR-004")
+    technical = [e for e in app.expander if e.label.startswith("Technical details")]
+    assert len(technical) == 1
+    ids = table_with(app, "Chunk IDs")
+    assert list(ids["Search"]) == [r["query"] for r in saved["retrieval"]]
+    assert list(ids["Chunk IDs"]) == [", ".join(r["chunk_ids"]) for r in saved["retrieval"]]
+
+
+def test_new_record_shows_intake_fields_and_chunk_text_with_its_source(tmp_path, monkeypatch):
+    raw = {**load_request("PR-004"), "item": "Forklift lease, as saved by Intake"}
+    new = asyncio.run(decide(raw, FakeMekoWithSources(), FakeModel(findings({"R2"})), "test-model"))
+    (tmp_path / "PR-004.json").write_text(json.dumps(new), encoding="utf-8")
+    monkeypatch.setenv("EXPLAIN_RUNS_DIR", str(tmp_path))
+
+    app = load_page(None)
+    text = page_text(app)
+    assert app.header[0].value == "Decision: REJECT"
+    assert "Forklift lease, as saved by Intake" in text          # from the record, not the file
+    assert "saved in the record" in text
+    assert "From:** reference_data.json" in text
+    assert "From:** procurement_policy.md" in text
+    shown_code = [c.value for c in app.code]
+    assert all(c["text"].strip() in shown_code for c in new["chunks"])  # st.code trims the end

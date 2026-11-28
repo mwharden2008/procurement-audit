@@ -43,7 +43,7 @@ A request is rejected if any of these rules applies.
 - **R1. Incomplete request.** Any item of required information in section 2 is missing
   or blank.
 - **R2. Vendor not eligible.** The vendor is not on the Approved Vendor List, or its
-  status is `suspended`.
+  status is "suspended".
 - **R3. Over budget.** The amount is greater than the department's remaining budget for
   the quarter.
 - **R4. Missing manager sign-off.** The amount is $1,000 or more and no manager
@@ -62,7 +62,7 @@ A request that is not rejected is escalated if any of these rules applies.
 |---|---|---|
 | **E1. High value** | The amount is $50,000 or more. | Finance Director |
 | **E2. Sole source** | The amount is $10,000 or more and a sole-source justification is attached in place of three quotes. | Procurement Manager |
-| **E3. Vendor on probation** | The vendor's status is `probation` and the amount is more than $2,500. | Procurement Manager |
+| **E3. Vendor on probation** | The vendor's status is "probation" and the amount is more than $2,500. | Procurement Manager |
 | **E4. Non-catalog IT** | The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog. | IT Security |
 | **E5. Conflict of interest** | The requester has declared a personal or financial relationship with the vendor. | Compliance Officer |
 | **E6. Possible split purchase** | The same requester submits two or more requests to the same vendor within 7 calendar days, and their combined amount falls in a higher tier than each request does alone. The later request is escalated. | Procurement Manager |
@@ -110,9 +110,9 @@ IT hardware and software on this list do not trigger E4.
 
 | Status | Meaning |
 |---|---|
-| `approved` | Eligible for all purchases. |
-| `probation` | Eligible, but requests over $2,500 are escalated (E3). |
-| `suspended` | Not eligible. Requests are rejected (R2). |
+| "approved" | Eligible for all purchases. |
+| "probation" | Eligible, but requests over $2,500 are escalated (E3). |
+| "suspended" | Not eligible. Requests are rejected (R2). |
 
 The current Approved Vendor List and department budgets are kept in
-`data/reference_data.json`.
+data/reference_data.json.

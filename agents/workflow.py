@@ -23,6 +23,7 @@ async def decide(request, meko, llm, model):
     return {
         "request_id": fields["request_id"],
         "conversation_id": conversation_id,
+        "request": fields,
         "decision": decision,
         "steps": [
             {"step": 1, "agent_role": intake_agent.ROLE, "message_id": intake["message_id"],
@@ -36,6 +37,7 @@ async def decide(request, meko, llm, model):
              "reviewers": decision["reviewers"]},
         ],
         "retrieval": policy["retrieval"],
+        "chunks": policy["chunks"],
         "memories": policy["memories"],
         "memories_searched": policy["memories_searched"],
         "tokens": policy["tokens"],

@@ -106,6 +106,33 @@ def knowledge_queries(request):
     return queries
 
 
+SOURCE_KEYS = ("source", "document_name", "document", "file_name", "filename", "title")
+
+
+def chunk_source(result):
+    """The source document Meko gives for a chunk, or None if it gives none."""
+    for place in (result, result.get("metadata") if isinstance(result.get("metadata"), dict) else {}):
+        for key in SOURCE_KEYS:
+            if isinstance(place.get(key), str) and place[key].strip():
+                return place[key].strip()
+    return None
+
+
+def chunk_record(result):
+    """What the decision record keeps about one retrieved chunk.
+
+    Every field Meko returned besides the text is kept under meko_fields, so
+    nothing is lost if the source document is under a key not listed above.
+    """
+    return {
+        "id": result["id"],
+        "source": chunk_source(result),
+        "text": result.get("chunk_text"),
+        "found_by": [],
+        "meko_fields": {k: v for k, v in result.items() if k not in ("id", "chunk_text")},
+    }
+
+
 def memory_text(item):
     if isinstance(item, dict):
         return item.get("memory") or item.get("text") or json.dumps(item)
@@ -135,12 +162,13 @@ async def run(request, meko, llm, model, conversation_id):
     request_id = request["request_id"]
 
     # Retrieve knowledge. Keep each chunk once and note which lookup found it.
-    chunks, retrieval_log = {}, []
+    chunks, retrieval_log, chunk_log = {}, [], {}
     for query in knowledge_queries(request):
         results = await meko.search_knowledge(conversation_id, query)
         retrieval_log.append({"query": query, "chunk_ids": [r["id"] for r in results]})
         for result in results:
             chunks.setdefault(result["id"], result)
+            chunk_log.setdefault(result["id"], chunk_record(result))["found_by"].append(query)
     chunk_list = list(chunks.values())
 
     memory_query = f"{request.get('requester')} requested from {request.get('vendor')}"
@@ -222,6 +250,7 @@ async def run(request, meko, llm, model, conversation_id):
     result.update({
         "message_id": message_id,
         "retrieval": retrieval_log,
+        "chunks": list(chunk_log.values()),
         "memories": [memory_text(m) for m in relevant_memories],
         "memories_searched": len(memories),
         "tokens": {"input": response.usage.input_tokens, "output": response.usage.output_tokens},

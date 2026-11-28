@@ -436,3 +436,36 @@ def test_non_it_request_does_not_need_the_catalog():
         REFERENCE_TEXT, '"pre_approved_it_catalog"', '"prohibited_categories"')}], [])
     assert "it_catalog_complete" not in facts
     assert code_checks(facts)["E4"]["applies"] is False
+
+
+class FakeMekoWithSources(FakeMeko):
+    """Knowledge results that name their source document, as Meko may."""
+
+    async def search_knowledge(self, conversation_id, query, limit=4):
+        results = await super().search_knowledge(conversation_id, query, limit)
+        return [{**r, "metadata": {"source": "reference_data.json" if r["id"] == "ref-1"
+                                   else "procurement_policy.md"}} for r in results]
+
+
+def test_record_keeps_intake_fields_and_the_text_of_each_chunk():
+    request = load_request("PR-004")
+    meko, model = FakeMekoWithSources(), FakeModel(findings({"R2"}))
+
+    record = asyncio.run(decide(request, meko, model, "test-model"))
+
+    assert record["request"]["vendor"] == request["vendor"]
+    assert record["request"]["amount_usd"] == float(request["amount_usd"])
+    chunks = {c["id"]: c for c in record["chunks"]}
+    retrieved = {i for r in record["retrieval"] for i in r["chunk_ids"]}
+    assert set(chunks) == retrieved                       # every chunk once, none missing
+    assert chunks["ref-1"]["text"] == REFERENCE_TEXT
+    assert chunks["ref-1"]["source"] == "reference_data.json"
+    assert len(chunks["ref-1"]["found_by"]) == len(record["retrieval"])
+    assert chunks["ref-1"]["meko_fields"] == {"metadata": {"source": "reference_data.json"}}
+    json.dumps(record)                                    # the record can be saved
+
+
+def test_chunk_source_is_left_blank_when_meko_gives_none():
+    record = asyncio.run(decide(load_request("PR-004"), FakeMeko(),
+                                FakeModel(findings({"R2"})), "test-model"))
+    assert all(c["source"] is None for c in record["chunks"])
