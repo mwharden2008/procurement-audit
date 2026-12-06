@@ -234,8 +234,9 @@ def compute_facts(request, chunks, memories):
             facts["catalog_item_named"] = True
             facts["item_is_in_pre_approved_it_catalog"] = True
         else:
-            # Absent from what was retrieved: it is only known to be absent
-            # from the catalog if the whole catalog was retrieved.
+            # The named item is not in the retrieved chunks. That proves it is
+            # not in the catalog only if the whole catalog was retrieved;
+            # otherwise the Policy agent stops the request (E4 fail guard).
             facts["catalog_item_named"] = True
             listing = catalog_list(chunks)
             facts["it_catalog_complete"] = listing["complete"]
