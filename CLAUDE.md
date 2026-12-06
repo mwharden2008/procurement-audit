@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # procurement-audit: project handoff
 
 Read this first. It carries over the context from the chat sessions where this
@@ -23,6 +27,25 @@ context engine (by Yugabyte) as its context layer.
 The domain is a procurement approval workflow for a fictional company, Harbor Ridge
 Distribution. All vendors, employees and requests are invented sample data.
 
+## Commands
+
+Run everything from the repository root (tests import `agents` and each other;
+running pytest from inside `tests/` fails at import).
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q                                   # all offline tests, no keys or network
+python -m pytest tests/test_policy_agent_offline.py   # one file
+python -m pytest tests/test_explain_page.py::test_split_purchase_shows_the_earlier_request_from_memory   # one test
+python tests/reference_solver.py                      # answer key check, ends "19 of 19 match"
+streamlit run explain.py                              # explain-this-decision page, reads runs/ only
+python run_one.py PR-004                              # LIVE: calls Meko and Anthropic, needs .env
+python run_all.py [--fresh]                           # LIVE: about 170 Meko searches
+```
+
+There is no linter or build step. The live commands are blocked until Meko is
+upgraded (see Meko below); `MEKO_MCP_URL` overrides the default endpoint.
+
 ## Layout
 
 | Path | What it is |
@@ -33,7 +56,7 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `data/meko_documents.json` | Meko document ID to file name for the two knowledge base files (as of November 19, 2026). The only place this mapping is kept |
 | `data/expected_decisions.json` | Answer key. Never give it to the agents or upload it to Meko. |
 | `tests/reference_solver.py` | Plain-Python solver that checks the answer key (19 of 19) |
-| `tests/test_policy_agent_offline.py` | Offline tests of the three-agent flow, Meko and the model faked (31 tests) |
+| `tests/test_policy_agent_offline.py` | Offline tests of the three-agent flow, Meko and the model faked (31 tests; 46 in the whole suite on December 6, 2026) |
 | `agents/meko_client.py` | MCP client for Meko (streamable HTTP, Bearer API key, `mcp` 2.x) |
 | `agents/workflow.py` | Runs Intake, Policy and Approver for one request in one Meko conversation |
 | `agents/intake_agent.py` | Intake agent (step 1): opens the trace, checks and extracts the request fields |
