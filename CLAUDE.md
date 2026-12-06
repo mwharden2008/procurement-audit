@@ -43,6 +43,9 @@ python run_one.py PR-004                              # LIVE: calls Meko and Ant
 python run_all.py [--fresh]                           # LIVE: about 170 Meko searches
 ```
 
+**Rule:** always run the offline test suite (`python -m pytest -q`) before
+committing code changes, and report the test results.
+
 There is no linter or build step. The live commands are blocked until Meko is
 upgraded (see Meko below); `MEKO_MCP_URL` overrides the default endpoint.
 
