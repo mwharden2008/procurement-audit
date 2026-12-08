@@ -24,11 +24,11 @@ import re
 
 # Section 3 of policy PROC-001. A test checks this against the policy file.
 TIERS = {
-    "T1": {"band": "under $1,000", "needs": None},
-    "T2": {"band": "$1,000 to $9,999.99", "needs": "a manager's sign-off"},
-    "T3": {"band": "$10,000 to $49,999.99",
+    "T1": {"band": "under $1,000", "from": None, "needs": None},
+    "T2": {"band": "$1,000 to $9,999.99", "from": "$1,000", "needs": "a manager's sign-off"},
+    "T3": {"band": "$10,000 to $49,999.99", "from": "$10,000",
            "needs": "a manager's sign-off and three competitive quotes"},
-    "T4": {"band": "$50,000 and over",
+    "T4": {"band": "$50,000 and over", "from": "$50,000",
            "needs": "a manager's sign-off, three competitive quotes and a Finance Director review"},
 }
 
@@ -46,12 +46,10 @@ GUARDS = {
     "R2": "The company buys only from vendors it has checked and approved, and never from "
           "a suspended one.",
     "R3": "A department may not spend more than it has left in its budget for the quarter.",
-    "R4": "A manager must know about and agree to any order of $1,000 or more.",
-    "R5": "Comparing three quotes on orders of $10,000 or more makes sure the company does "
-          "not overpay.",
+    "R4": "A manager must know about and agree to larger spending.",
+    "R5": "Comparing quotes on large orders makes sure the company does not overpay.",
     "R6": "Company money may not be spent on gift cards, alcohol or items for personal use.",
-    "E1": "Orders of $50,000 or more are large enough that the Finance Director must look "
-          "at them too.",
+    "E1": "The largest orders carry enough risk that a senior finance officer must check them.",
     "E2": "Skipping the usual three quotes is allowed only when just one supplier can "
           "provide the item, and someone must confirm that is true.",
     "E3": "A vendor on probation has had recent problems, so its larger orders are checked "
@@ -100,6 +98,54 @@ MEMORY_PATTERN = re.compile(
 
 def money(value):
     return "an amount that was not recorded" if value is None else f"${value:,.2f}"
+
+
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
+          "September", "October", "November", "December"]
+
+NUMBER_WORDS = {
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "fifteen", "twenty", "thirty", "forty", "fifty", "sixty",
+    "seventy", "eighty", "ninety", "hundred",
+}
+
+
+def long_date(value):
+    """"2026-11-12" as "November 12, 2026"; anything else unchanged."""
+    match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", str(value or "").strip())
+    if not match:
+        return value
+    year, month, day = (int(g) for g in match.groups())
+    if not 1 <= month <= 12:
+        return value
+    return f"{MONTHS[month - 1]} {day}, {year}"
+
+
+def natural_item(item, vendor=None):
+    """An item as it reads inside a sentence: "Sixty high-visibility vests" becomes
+    "sixty high-visibility vests", "Bulk order of boxes" becomes "a bulk order of boxes".
+
+    The first word keeps its capital when it is a name (it appears in the vendor's
+    name) or an abbreviation. A count or a plural needs no "a"; a single thing gets
+    "a" or "an".
+    """
+    item = (item or "").strip()
+    if not item:
+        return "the item"
+    first, _, rest = item.partition(" ")
+    is_name = (first.isupper() and len(first) > 1) or (
+        vendor and first.lower() in {w.lower() for w in re.findall(r"[\w-]+", vendor)})
+    text = item if is_name else first.lower() + (" " + rest if rest else "")
+    if first.lower() in NUMBER_WORDS or first[:1].isdigit() or first.startswith("$"):
+        return text
+    head = re.split(r" (?:of|for|with)\b|,", item, maxsplit=1)[0]
+    last = head.split()[-1].lower()
+    if last.endswith("s") and not last.endswith(("ss", "us", "is")):
+        return text
+    if " and " in head:
+        return text
+    return ("an " if text[:1].lower() in "aeiou" else "a ") + text
+
 
 
 def tier_meaning(tier):
@@ -184,10 +230,6 @@ def _blank(value):
     return value is None or (isinstance(value, str) and not value.strip())
 
 
-def _quoted(item):
-    return "the item" if _blank(item) else f'"{item}"'
-
-
 def _vendor(request):
     vendor = (request or {}).get("vendor")
     return "the vendor" if _blank(vendor) else vendor
@@ -252,28 +294,51 @@ def earlier_requests(facts, memories=None, items=None):
 
 
 def describe_earlier(entry):
-    """One earlier request as "PR-013, dated 2026-11-09, $900.00, for "Sixty ..."."""
+    """One earlier request as "PR-013, dated November 9, 2026, $900.00, for sixty ..."."""
     parts = [entry.get("request_id") or "an earlier request"]
     if entry.get("request_date"):
-        parts.append(f"dated {entry['request_date']}")
+        parts.append(f"dated {long_date(entry['request_date'])}")
     if entry.get("amount_usd") is not None:
         parts.append(money(entry["amount_usd"]))
     text = ", ".join(parts)
     if entry.get("item"):
-        text += f', for "{entry["item"]}"'
+        text += f", for {natural_item(entry['item'], entry.get('vendor'))}"
     return text
 
 
 # ---------------------------------------------------------------- one rule
 
 
-def rule_facts(rule, check, facts, request=None, earlier=None):
-    """The specific facts for one rule, in plain words, whether or not it applied."""
+def _order(amount, said):
+    """", for $850.00," the first time an amount is stated, "" after that.
+
+    `said` is the set of amounts already stated in this explanation (None means
+    the sentence stands alone, so the amount is always stated).
+    """
+    if amount is None:
+        return ""
+    if said is not None:
+        if amount in said:
+            return ""
+        said.add(amount)
+    return f", for {money(amount)},"
+
+
+def rule_facts(rule, check, facts, request=None, earlier=None, said=None):
+    """The specific facts for one rule, in plain words, whether or not it applied.
+
+    Thresholds are stated as the policy sets them ("orders of $1,000 or more
+    need a manager's sign-off"). Pass the same `said` set for every sentence
+    of one explanation so the order's amount is stated only once.
+    """
     facts, request, check = facts or {}, request or {}, check or {}
     applies = bool(check.get("applies"))
     amount = facts.get("amount_usd", request.get("amount_usd"))
     vendor, who, item = _vendor(request), _requester(request), request.get("item")
     status = facts.get("vendor_status")
+
+    def this_order():
+        return f"this order{_order(amount, said)}"
 
     if rule == "R1":
         missing = facts.get("missing_required_fields")
@@ -301,72 +366,81 @@ def rule_facts(rule, check, facts, request=None, earlier=None):
         dept = request.get("department")
         dept = f"the {dept} department" if not _blank(dept) else "the department"
         if applies:
-            return (f"The order is for {money(amount)}, but {dept} has only {money(budget)} "
-                    f"left in its budget this quarter.")
-        return f"The order, {money(amount)}, fits within the {money(budget)} {dept} has left this quarter."
+            return (f"{_cap(this_order())} is more than the {money(budget)} {dept} has left "
+                    f"in its budget this quarter.")
+        return f"{_cap(this_order())} fits within the {money(budget)} {dept} has left this quarter."
 
     if rule == "R4":
         if amount is None:
             return _plain_evidence(check)
         if amount < 1000:
-            return f"The order is for {money(amount)}, under $1,000, so no manager's sign-off is needed."
+            return (f"Orders of $1,000 or more need a manager's sign-off, and "
+                    f"{this_order()} is under that.")
         signer = request.get("manager_signoff")
         if applies:
-            return (f"The order is for {money(amount)}. Orders of $1,000 or more need a "
-                    f"manager's sign-off, and none is recorded.")
+            return (f"Orders of $1,000 or more need a manager's sign-off, and "
+                    f"{this_order()} has none recorded.")
         by = f" ({signer})" if not _blank(signer) else ""
-        return (f"The order is for {money(amount)}, so it needs a manager's sign-off, and "
-                f"one is recorded{by}.")
+        return (f"Orders of $1,000 or more need a manager's sign-off, and {this_order()} "
+                f"has one recorded{by}.")
 
     if rule == "R5":
         if amount is None:
             return _plain_evidence(check)
         if amount < 10000:
-            return f"The order is for {money(amount)}, under $10,000, so three quotes are not needed."
+            return (f"Orders of $10,000 or more need three competitive quotes, and "
+                    f"{this_order()} is under that.")
         quotes = facts.get("quotes_attached", request.get("quotes_attached"))
         sole = facts.get("sole_source_justification_attached")
-        got = (f"{quotes} quote{'' if quotes == 1 else 's'} {'was' if quotes == 1 else 'were'} attached"
-               if quotes is not None else "the number of quotes was not recorded")
+        got = (f"{quotes} quote{'' if quotes == 1 else 's'}" if quotes is not None
+               else "an unrecorded number of quotes")
         if applies:
-            return (f"The order is for {money(amount)}. Orders of $10,000 or more need three "
-                    f"competitive quotes, or a statement that only one supplier can provide "
-                    f"the item. Only {got}, and no such statement was given.")
+            return (f"Orders of $10,000 or more need three competitive quotes, or a statement "
+                    f"that only one supplier can provide the item. {_cap(this_order())} has "
+                    f"only {got} attached and no such statement.")
         if sole:
-            return (f"The order is for {money(amount)}. Instead of three quotes, a statement "
-                    f"that only one supplier can provide the item is attached.")
-        return f"The order is for {money(amount)}, so it needs three competitive quotes, and {got}."
+            return (f"Orders of $10,000 or more need three competitive quotes. Instead, "
+                    f"{this_order()} has a statement attached that only one supplier can "
+                    f"provide the item.")
+        return (f"Orders of $10,000 or more need three competitive quotes, and "
+                f"{this_order()} has {got} attached.")
 
     if rule == "R6":
-        what = ("is gift cards, alcohol or items for personal use" if applies
-                else "is not gift cards, alcohol or items for personal use")
-        return f"The AI model read the request and judged that {_quoted(item)} {what}."
+        what = "is" if applies else "is not"
+        subject = ("the request" if _blank(item)
+                   else f"the request, for {natural_item(item, request.get('vendor'))},")
+        return (f"The AI model read the request and judged that {subject} {what} for gift "
+                f"cards, alcohol or items for personal use.")
 
     if rule == "E1":
         if amount is None:
             return _plain_evidence(check)
         if applies:
-            return f"The order is for {money(amount)}, which is $50,000 or more."
-        return f"The order is for {money(amount)}, under $50,000."
+            return (f"Orders of $50,000 or more need a Finance Director review, and "
+                    f"{this_order()} is that large.")
+        return (f"Orders of $50,000 or more need a Finance Director review, and "
+                f"{this_order()} is under that.")
 
     if rule == "E2":
         if amount is None:
             return _plain_evidence(check)
         if amount < 10000:
-            return (f"The order is for {money(amount)}, under $10,000, so quotes and the "
-                    f"single-supplier exception do not come into it.")
+            return (f"Orders of $10,000 or more need three competitive quotes, and "
+                    f"{this_order()} is under that, so the single-supplier exception does "
+                    f"not come into it.")
         if applies:
-            return (f"The order is for {money(amount)}, which would normally need three "
-                    f"competitive quotes. Instead, a statement that only one supplier can "
-                    f"provide the item (a sole-source justification) is attached.")
-        return (f"The order is for {money(amount)}, and no statement that only one supplier "
-                f"can provide the item is attached.")
+            return (f"Orders of $10,000 or more normally need three competitive quotes. "
+                    f"Instead, {this_order()} has a statement attached that only one "
+                    f"supplier can provide the item (a sole-source justification).")
+        return (f"{_cap(this_order())} has no statement attached that only one supplier "
+                f"can provide the item.")
 
     if rule == "E3":
         if status == "probation" and amount is not None:
-            over = "more than" if amount > 2500 else "not more than"
-            return (f"{_cap(vendor)} is on probation on the Approved Vendor List because of recent "
-                    f"problems, and the order is for {money(amount)}, {over} the $2,500 "
-                    f"limit for such vendors.")
+            over = "is over that" if amount > 2500 else "is not"
+            return (f"{_cap(vendor)} is on probation on the Approved Vendor List because of "
+                    f"recent problems, and orders over $2,500 from a vendor on probation must "
+                    f"be reviewed. {_cap(this_order())} {over}.")
         if status in ("approved", "suspended", "not on the list"):
             return f"{_cap(vendor)} is not on probation."
         return _plain_evidence(check)
@@ -381,8 +455,10 @@ def rule_facts(rule, check, facts, request=None, earlier=None):
             what = f'"{named}"' if not _blank(named) else "the item"
             return f"The purchase is IT hardware or software, and {what} is on the company's Pre-Approved IT Catalog."
         if facts.get("item_is_in_pre_approved_it_catalog") is False:
-            return (f"{_cap(_quoted(item))} is IT hardware or software "
-                    f"that is not on the company's Pre-Approved IT Catalog.")
+            what = ("The item" if _blank(item)
+                    else f"The request, for {natural_item(item, request.get('vendor'))},")
+            return (f"{what} is for IT hardware or software that is not on the company's "
+                    f"Pre-Approved IT Catalog.")
         return _plain_evidence(check)
 
     if rule == "E5":
@@ -404,15 +480,15 @@ def rule_facts(rule, check, facts, request=None, earlier=None):
         alone = facts.get("highest_tier_of_any_single_request")
         if combined is None or combined_tier not in TIERS or alone not in TIERS:
             return _plain_evidence(check)
-        lines = [_earlier_sentence(who, earlier)]
+        lines = [_earlier_sentence(who, vendor, earlier)]
         count = len(earlier) + 1
         both = "two" if count == 2 else str(count)
         lines.append(f"Together the {both} orders come to {money(combined)}.")
-        needs, needs_alone = TIERS[combined_tier]["needs"], TIERS[alone]["needs"]
         if applies:
-            alone_text = "does not" if needs_alone is None else f"needs only {needs_alone}"
-            lines.append(f"An order that size needs {needs}, and each order alone {alone_text}, "
-                         f"so this may be one purchase split in {'two' if count == 2 else 'parts'}.")
+            threshold = TIERS[combined_tier]["from"]
+            lines.append(f"Orders of {threshold} or more need {TIERS[combined_tier]['needs']}, "
+                         f"and each order alone is under that, so this may be one "
+                         f"purchase split in {'two' if count == 2 else 'parts'}.")
         else:
             lines.append("That total needs no more sign-off or quotes than the largest order "
                          "alone, so this is not treated as a split purchase.")
@@ -422,21 +498,22 @@ def rule_facts(rule, check, facts, request=None, earlier=None):
     return _plain_evidence(check)
 
 
-def _earlier_sentence(who, earlier):
+def _earlier_sentence(who, vendor, earlier):
     who = "The same requester" if who == "the requester" else who
     if len(earlier) == 1:
         e = earlier[0]
-        what = f'"{e["item"]}"' if e.get("item") else "goods"
+        what = natural_item(e["item"], vendor) if e.get("item") else "goods"
         days = _days_earlier(e.get("days_before"))
-        return (f"{who} ordered {money(e.get('amount_usd'))} of {what} from the same vendor"
-                f"{days} ({e.get('request_id')}).")
-    listed = "; ".join(describe_earlier(e) for e in earlier)
+        when = f", on {long_date(e['request_date'])}" if e.get("request_date") else ""
+        return (f"{who} ordered {what} for {money(e.get('amount_usd'))} from the same vendor"
+                f"{days} ({e.get('request_id')}{when}).")
+    listed = "; ".join(describe_earlier({**e, "vendor": vendor}) for e in earlier)
     return f"{who} placed {len(earlier)} earlier orders with the same vendor in the 7 days before: {listed}."
 
 
-def rule_explanation(rule, check, facts, request=None, earlier=None):
+def rule_explanation(rule, check, facts, request=None, earlier=None, said=None):
     """Facts for one rule followed by what the rule guards against."""
-    text = sentence(rule_facts(rule, check, facts, request, earlier))
+    text = sentence(rule_facts(rule, check, facts, request, earlier, said))
     if rule == "E6" and "split" in text:
         return text
     return f"{text} {GUARDS.get(rule, '')}".strip()
@@ -464,9 +541,10 @@ def explain_decision(decision, rules, reviewers, checks, facts=None, request=Non
     agent used; `items` an optional request-ID-to-item map for earlier requests.
     """
     earlier = earlier_requests(facts, memories, items)
+    said = set()  # amounts already stated, so each is stated once
     parts = [opening(decision, reviewers)]
     if decision in ("REJECT", "ESCALATE"):
-        parts += [rule_explanation(rule, checks.get(rule, {}), facts, request, earlier)
+        parts += [rule_explanation(rule, checks.get(rule, {}), facts, request, earlier, said)
                   for rule in rules]
     else:
         for rule in ("R2", "R3", "R4", "R5", "E3"):
@@ -478,7 +556,7 @@ def explain_decision(decision, rules, reviewers, checks, facts=None, request=Non
                 continue
             if rule == "E3" and (facts or {}).get("vendor_status") != "probation":
                 continue
-            parts.append(sentence(rule_facts(rule, checks[rule], facts, request, earlier)))
+            parts.append(sentence(rule_facts(rule, checks[rule], facts, request, earlier, said)))
         if earlier and "E6" in checks:
-            parts.append(sentence(rule_facts("E6", checks["E6"], facts, request, earlier)))
+            parts.append(sentence(rule_facts("E6", checks["E6"], facts, request, earlier, said)))
     return " ".join(parts)

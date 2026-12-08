@@ -44,6 +44,9 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `agents/facts.py` | Arithmetic and lookups done in code, vendor-list completeness, `code_checks` verdicts per rule |
 | `explain.py` | "Explain this decision" Streamlit page: `streamlit run explain.py`. Reads only runs/, the policy file and data/purchase_requests.json |
 | `tests/test_explain_page.py` | Offline tests of the page and the plain wording: all 19 requests, PR-014's explanation, no bare tier codes, rule IDs or field names (58 tests) |
+| `fetch_traces.py` | Saves each record's Meko trace (`conversation_get` with messages) to `traces/<request_id>.json`; skips saved ones; stops on a limit error. No search or model calls |
+| `audit_report.py` | Writes `reports/audit_report.md` from `traces/`. Token counts come from `runs/` (the trace has none); section 10 compares with the answer key, for testing only |
+| `tests/test_audit_report.py` | Offline tests of both scripts with faked traces (15 tests) |
 | `run_one.py` | Decide one request: `python run_one.py PR-004` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all |
 | `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned); the current 19 predate that |
@@ -146,7 +149,9 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
 3. ~~"Explain this decision" page for a non-technical reader.~~ Done: `explain.py`.
    Chunk text and source appear only after the next live run. Meko gives only a
    `document_id`; `data/meko_documents.json` maps it to the file name.
-4. Audit report generated from the trace data.
+4. ~~Audit report generated from the trace data.~~ Done: `python fetch_traces.py`, then
+   `python audit_report.py`. First report (traces fetched December 7, 2026, US time):
+   19 of 19 on every integrity check, no exceptions, no model overrules.
 5. Replay or resume of a failed run. `run_all.py` already resumes and retries a
    request that fails on incomplete reference data; a per-step replay from the
    Meko trace would be stronger.

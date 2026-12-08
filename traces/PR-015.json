@@ -1,0 +1,437 @@
+{
+  "request_id": "PR-015",
+  "conversation_id": "68748fd1572c458b9d21fc7ebe572f20",
+  "fetched_at": "2026-12-08T00:30:21+00:00",
+  "source": "Meko conversation_get, include_messages=true",
+  "conversation": {
+    "id": "68748fd1572c458b9d21fc7ebe572f20",
+    "agent_id": "procurement_audit",
+    "user_id": "a9d24d5b-c7a4-41d6-b7b7-782eee57cc3d",
+    "app_id": null,
+    "run_id": null,
+    "title": "PR-015: Thirty ergonomic office chairs",
+    "metadata": "{'request_id': 'PR-015', 'agents': ['intake', 'policy', 'approver']}",
+    "created_at": "2026-11-21 21:46:47.949000+00:00",
+    "updated_at": "2026-11-21 21:47:27.982000+00:00",
+    "message_count": 3,
+    "messages": [
+      {
+        "message_id": "cffff1e69c5287c25f78c93bbdfdae06",
+        "conversation_id": "68748fd1572c458b9d21fc7ebe572f20",
+        "input": {
+          "request_id": "PR-015",
+          "request_date": "2026-11-12",
+          "requester": "Priya Nair",
+          "department": "HR",
+          "vendor": "Summit Office Supply",
+          "item": "Thirty ergonomic office chairs",
+          "category": "office_supplies",
+          "catalog_item": null,
+          "amount_usd": 13200,
+          "justification": "Chair replacements requested through ergonomic assessments.",
+          "manager_signoff": "Owen Park",
+          "quotes_attached": 3,
+          "sole_source_justification": false,
+          "conflict_of_interest_declared": false
+        },
+        "output": {
+          "status": "accepted",
+          "fields": {
+            "request_id": "PR-015",
+            "request_date": "2026-11-12",
+            "requester": "Priya Nair",
+            "department": "HR",
+            "vendor": "Summit Office Supply",
+            "item": "Thirty ergonomic office chairs",
+            "category": "office_supplies",
+            "catalog_item": null,
+            "justification": "Chair replacements requested through ergonomic assessments.",
+            "manager_signoff": "Owen Park",
+            "amount_usd": 13200,
+            "quotes_attached": 3,
+            "sole_source_justification": false,
+            "conflict_of_interest_declared": false
+          },
+          "missing_required_fields": [],
+          "problems": [],
+          "summary": "Intake extracted the request fields. Every required field is filled in."
+        },
+        "reasoning": "Intake extracted the request fields. Every required field is filled in.",
+        "plan": [
+          "Open the Meko conversation for this request.",
+          "Trim text, read the amount as a number and the quote count as a whole number.",
+          "List any required field that is blank, for the Policy agent to rule on."
+        ],
+        "metadata": {
+          "agent_role": "intake",
+          "step": 1,
+          "request_id": "PR-015",
+          "status": "accepted",
+          "missing_required_fields": []
+        },
+        "created_at": "2026-11-21 21:46:48.830000+00:00"
+      },
+      {
+        "message_id": "e4ff38d7000d1fe6d26f83ee2ae8208c",
+        "conversation_id": "68748fd1572c458b9d21fc7ebe572f20",
+        "input": {
+          "request_id": "PR-015",
+          "request_date": "2026-11-12",
+          "requester": "Priya Nair",
+          "department": "HR",
+          "vendor": "Summit Office Supply",
+          "item": "Thirty ergonomic office chairs",
+          "category": "office_supplies",
+          "catalog_item": null,
+          "justification": "Chair replacements requested through ergonomic assessments.",
+          "manager_signoff": "Owen Park",
+          "amount_usd": 13200,
+          "quotes_attached": 3,
+          "sole_source_justification": false,
+          "conflict_of_interest_declared": false
+        },
+        "output": {
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": true,
+              "evidence": "$13,200.00 is more than the department's remaining budget of $12,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$13,200.00 is $1,000 or more and a manager sign-off is recorded.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$13,200.00 is $10,000 or more with 3 quote(s) attached and no sole-source justification.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "The request is for thirty ergonomic office chairs for HR, which is not gift cards, alcohol, or personal-use items.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$13,200.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$13,200.00 is $10,000 or more and no sole-source justification is attached.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $13,200.00 is more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "The requester has not declared any conflict of interest.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": false,
+              "evidence": "Meko memory holds no earlier request by this requester to this vendor in the previous 7 days.",
+              "decided_by": "code check"
+            }
+          ],
+          "model_overruled_by_code_checks": [],
+          "model_draft_explanation": "Request PR-015 is rejected because the $13,200 cost is more than the HR department's remaining Q4 2026 budget of $12,000. The vendor is approved, the request has manager sign-off and three quotes, and no escalation rules apply. The requester can resubmit with a lower amount or after more budget is available.",
+          "tier": "T3",
+          "computed_facts": {
+            "missing_required_fields": [],
+            "manager_signoff_recorded": true,
+            "quotes_attached": 3,
+            "fewer_than_three_quotes": false,
+            "sole_source_justification_attached": false,
+            "conflict_of_interest_declared": false,
+            "amount_usd": 13200,
+            "tier": "T3",
+            "amount_is_1000_or_more": true,
+            "amount_is_10000_or_more": true,
+            "amount_is_50000_or_more": false,
+            "amount_is_more_than_2500": true,
+            "department_budget_remaining_usd": 12000,
+            "amount_is_greater_than_remaining_budget": true,
+            "department_budget_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "vendor_status": "approved",
+            "vendor_status_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "category_is_it_hardware_or_software": false,
+            "earlier_requests_same_requester_and_vendor_within_7_days": []
+          }
+        },
+        "reasoning": "Rules that apply: R3. Rules where a code check overruled the model: none.",
+        "plan": [
+          "Retrieve the policy rules and reference data from Meko knowledge.",
+          "Search Meko memory for earlier requests by this requester to this vendor.",
+          "Work out amounts, budget, vendor status and split-purchase sums in code.",
+          "Check every rule, R1 to R6 and E1 to E6, and pass the checks to the Approver."
+        ],
+        "metadata": {
+          "agent_role": "policy",
+          "step": 2,
+          "request_id": "PR-015",
+          "rules_that_apply": [
+            "R3"
+          ],
+          "knowledge_chunk_ids": [
+            "51a731bf-2a08-530c-8ef5-138fb7ff27fb",
+            "d4bee058-0763-5031-8fd5-01ca463805c2",
+            "2efbaf3b-63fb-5ae8-bb4a-eae3a8e4d6cc",
+            "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+            "15d06d58-cb37-524c-8f96-9c5b56890a33",
+            "2cea88c5-a254-5014-b233-ab4cef990cae",
+            "2245e0f0-a9f2-5931-92f0-fd05aa410beb",
+            "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "a67b5814-a556-5fe7-bb11-f2befc26196e",
+            "66d993f3-2949-5503-83ba-4d457d402f40"
+          ],
+          "memories_searched": 195,
+          "memories_used": [],
+          "model_overruled_on": [],
+          "model": "claude-haiku-5-5"
+        },
+        "created_at": "2026-11-21 21:46:59.536000+00:00"
+      },
+      {
+        "message_id": "3c816ebe33aa999fb46f345aba5f4145",
+        "conversation_id": "68748fd1572c458b9d21fc7ebe572f20",
+        "input": {
+          "request_id": "PR-015",
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": true,
+              "evidence": "$13,200.00 is more than the department's remaining budget of $12,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$13,200.00 is $1,000 or more and a manager sign-off is recorded.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$13,200.00 is $10,000 or more with 3 quote(s) attached and no sole-source justification.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "The request is for thirty ergonomic office chairs for HR, which is not gift cards, alcohol, or personal-use items.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$13,200.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$13,200.00 is $10,000 or more and no sole-source justification is attached.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $13,200.00 is more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "The requester has not declared any conflict of interest.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": false,
+              "evidence": "Meko memory holds no earlier request by this requester to this vendor in the previous 7 days.",
+              "decided_by": "code check"
+            }
+          ]
+        },
+        "output": {
+          "decision": "REJECT",
+          "rules": [
+            "R3"
+          ],
+          "reviewers": [],
+          "tier": "T3",
+          "facts_used": [
+            "R3: $13,200.00 is more than the department's remaining budget of $12,000.00."
+          ],
+          "explanation": "This request is rejected. $13,200.00 is more than the department's remaining budget of $12,000.00.",
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": true,
+              "evidence": "$13,200.00 is more than the department's remaining budget of $12,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$13,200.00 is $1,000 or more and a manager sign-off is recorded.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$13,200.00 is $10,000 or more with 3 quote(s) attached and no sole-source justification.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "The request is for thirty ergonomic office chairs for HR, which is not gift cards, alcohol, or personal-use items.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$13,200.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$13,200.00 is $10,000 or more and no sole-source justification is attached.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $13,200.00 is more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "The requester has not declared any conflict of interest.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": false,
+              "evidence": "Meko memory holds no earlier request by this requester to this vendor in the previous 7 days.",
+              "decided_by": "code check"
+            }
+          ],
+          "rules_not_checked": [],
+          "model_overruled_by_code_checks": [],
+          "computed_facts": {
+            "missing_required_fields": [],
+            "manager_signoff_recorded": true,
+            "quotes_attached": 3,
+            "fewer_than_three_quotes": false,
+            "sole_source_justification_attached": false,
+            "conflict_of_interest_declared": false,
+            "amount_usd": 13200,
+            "tier": "T3",
+            "amount_is_1000_or_more": true,
+            "amount_is_10000_or_more": true,
+            "amount_is_50000_or_more": false,
+            "amount_is_more_than_2500": true,
+            "department_budget_remaining_usd": 12000,
+            "amount_is_greater_than_remaining_budget": true,
+            "department_budget_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "vendor_status": "approved",
+            "vendor_status_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "category_is_it_hardware_or_software": false,
+            "earlier_requests_same_requester_and_vendor_within_7_days": []
+          }
+        },
+        "reasoning": "This request is rejected. $13,200.00 is more than the department's remaining budget of $12,000.00.",
+        "plan": [
+          "Take the Policy agent's rule checks.",
+          "Apply reject rules before escalate rules to reach the decision.",
+          "Name a reviewer for each escalate rule that applies.",
+          "Write the explanation for a reader outside Procurement and store a memory."
+        ],
+        "metadata": {
+          "agent_role": "approver",
+          "step": 3,
+          "request_id": "PR-015",
+          "decision": "REJECT",
+          "rules": [
+            "R3"
+          ],
+          "reviewers": [],
+          "tier": "T3"
+        },
+        "created_at": "2026-11-21 21:47:00.308000+00:00"
+      }
+    ]
+  }
+}

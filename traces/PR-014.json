@@ -1,0 +1,467 @@
+{
+  "request_id": "PR-014",
+  "conversation_id": "3c8609bf873b45c8b719c076203622a8",
+  "fetched_at": "2026-12-08T00:30:20+00:00",
+  "source": "Meko conversation_get, include_messages=true",
+  "conversation": {
+    "id": "3c8609bf873b45c8b719c076203622a8",
+    "agent_id": "procurement_audit",
+    "user_id": "a9d24d5b-c7a4-41d6-b7b7-782eee57cc3d",
+    "app_id": null,
+    "run_id": null,
+    "title": "PR-014: One hundred pairs of cut-resistant gloves",
+    "metadata": "{'request_id': 'PR-014', 'agents': ['intake', 'policy', 'approver']}",
+    "created_at": "2026-11-21 21:46:33.922000+00:00",
+    "updated_at": "2026-11-21 21:47:08.677000+00:00",
+    "message_count": 3,
+    "messages": [
+      {
+        "message_id": "0aa4ee555dc897b466a0fe42e8c5d3de",
+        "conversation_id": "3c8609bf873b45c8b719c076203622a8",
+        "input": {
+          "request_id": "PR-014",
+          "request_date": "2026-11-12",
+          "requester": "Daniel Okafor",
+          "department": "Warehouse",
+          "vendor": "Keystone Safety Gear",
+          "item": "One hundred pairs of cut-resistant gloves",
+          "category": "safety",
+          "catalog_item": null,
+          "amount_usd": 850,
+          "justification": "Gloves for seasonal warehouse staff.",
+          "manager_signoff": null,
+          "quotes_attached": 0,
+          "sole_source_justification": false,
+          "conflict_of_interest_declared": false
+        },
+        "output": {
+          "status": "accepted",
+          "fields": {
+            "request_id": "PR-014",
+            "request_date": "2026-11-12",
+            "requester": "Daniel Okafor",
+            "department": "Warehouse",
+            "vendor": "Keystone Safety Gear",
+            "item": "One hundred pairs of cut-resistant gloves",
+            "category": "safety",
+            "catalog_item": null,
+            "justification": "Gloves for seasonal warehouse staff.",
+            "manager_signoff": null,
+            "amount_usd": 850,
+            "quotes_attached": 0,
+            "sole_source_justification": false,
+            "conflict_of_interest_declared": false
+          },
+          "missing_required_fields": [],
+          "problems": [],
+          "summary": "Intake extracted the request fields. Every required field is filled in."
+        },
+        "reasoning": "Intake extracted the request fields. Every required field is filled in.",
+        "plan": [
+          "Open the Meko conversation for this request.",
+          "Trim text, read the amount as a number and the quote count as a whole number.",
+          "List any required field that is blank, for the Policy agent to rule on."
+        ],
+        "metadata": {
+          "agent_role": "intake",
+          "step": 1,
+          "request_id": "PR-014",
+          "status": "accepted",
+          "missing_required_fields": []
+        },
+        "created_at": "2026-11-21 21:46:35.657000+00:00"
+      },
+      {
+        "message_id": "d03fd8c84f9e2503b61c298b97691c76",
+        "conversation_id": "3c8609bf873b45c8b719c076203622a8",
+        "input": {
+          "request_id": "PR-014",
+          "request_date": "2026-11-12",
+          "requester": "Daniel Okafor",
+          "department": "Warehouse",
+          "vendor": "Keystone Safety Gear",
+          "item": "One hundred pairs of cut-resistant gloves",
+          "category": "safety",
+          "catalog_item": null,
+          "justification": "Gloves for seasonal warehouse staff.",
+          "manager_signoff": null,
+          "amount_usd": 850,
+          "quotes_attached": 0,
+          "sole_source_justification": false,
+          "conflict_of_interest_declared": false
+        },
+        "output": {
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": false,
+              "evidence": "$850.00 is within the department's remaining budget of $45,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$850.00 is under $1,000, so no manager sign-off is needed.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$850.00 is under $10,000, so three quotes are not required.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "Cut-resistant gloves for seasonal warehouse staff are not gift cards, alcohol, or personal-use items.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$850.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$850.00 is under $10,000, so the sole-source rule does not apply.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $850.00 is not more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "Conflict of interest declared is false.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": true,
+              "evidence": "With PR-013, the combined amount is $1,750.00 (tier T2). The highest tier of any single request is T1, so the combined tier is higher.",
+              "decided_by": "code check"
+            }
+          ],
+          "model_overruled_by_code_checks": [],
+          "model_draft_explanation": "Request PR-014 passes every reject check: the vendor is approved, the Warehouse budget covers the amount, and the request is complete. It is escalated under E6 because the same requester sent a $900 request to the same vendor three days earlier (PR-013), and together the two total $1,750, which is a higher approval tier than either alone. A Procurement Manager should review it for a possible split purchase.",
+          "tier": "T1",
+          "computed_facts": {
+            "missing_required_fields": [],
+            "manager_signoff_recorded": false,
+            "quotes_attached": 0,
+            "fewer_than_three_quotes": true,
+            "sole_source_justification_attached": false,
+            "conflict_of_interest_declared": false,
+            "amount_usd": 850,
+            "tier": "T1",
+            "amount_is_1000_or_more": false,
+            "amount_is_10000_or_more": false,
+            "amount_is_50000_or_more": false,
+            "amount_is_more_than_2500": false,
+            "department_budget_remaining_usd": 45000,
+            "amount_is_greater_than_remaining_budget": false,
+            "department_budget_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "vendor_status": "approved",
+            "vendor_status_source_chunk": "66d993f3-2949-5503-83ba-4d457d402f40",
+            "category_is_it_hardware_or_software": false,
+            "earlier_requests_same_requester_and_vendor_within_7_days": [
+              {
+                "request_id": "PR-013",
+                "request_date": "2026-11-09",
+                "amount_usd": 900,
+                "days_before": 3,
+                "memory_id": "31338d20-5f7e-4db2-8e8a-2cd53ffe840a"
+              }
+            ],
+            "combined_amount_usd": 1750,
+            "combined_tier": "T2",
+            "highest_tier_of_any_single_request": "T1",
+            "combined_tier_is_higher_than_each_request_alone": true
+          }
+        },
+        "reasoning": "Rules that apply: E6. Rules where a code check overruled the model: none.",
+        "plan": [
+          "Retrieve the policy rules and reference data from Meko knowledge.",
+          "Search Meko memory for earlier requests by this requester to this vendor.",
+          "Work out amounts, budget, vendor status and split-purchase sums in code.",
+          "Check every rule, R1 to R6 and E1 to E6, and pass the checks to the Approver."
+        ],
+        "metadata": {
+          "agent_role": "policy",
+          "step": 2,
+          "request_id": "PR-014",
+          "rules_that_apply": [
+            "E6"
+          ],
+          "knowledge_chunk_ids": [
+            "51a731bf-2a08-530c-8ef5-138fb7ff27fb",
+            "d4bee058-0763-5031-8fd5-01ca463805c2",
+            "2efbaf3b-63fb-5ae8-bb4a-eae3a8e4d6cc",
+            "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+            "15d06d58-cb37-524c-8f96-9c5b56890a33",
+            "2cea88c5-a254-5014-b233-ab4cef990cae",
+            "2245e0f0-a9f2-5931-92f0-fd05aa410beb",
+            "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "66d993f3-2949-5503-83ba-4d457d402f40",
+            "a67b5814-a556-5fe7-bb11-f2befc26196e"
+          ],
+          "memories_searched": 165,
+          "memories_used": [
+            "31338d20-5f7e-4db2-8e8a-2cd53ffe840a"
+          ],
+          "model_overruled_on": [],
+          "model": "claude-haiku-5-5"
+        },
+        "created_at": "2026-11-21 21:46:46.024000+00:00"
+      },
+      {
+        "message_id": "a38354eaecc750e79be6c4b431ecc468",
+        "conversation_id": "3c8609bf873b45c8b719c076203622a8",
+        "input": {
+          "request_id": "PR-014",
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": false,
+              "evidence": "$850.00 is within the department's remaining budget of $45,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$850.00 is under $1,000, so no manager sign-off is needed.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$850.00 is under $10,000, so three quotes are not required.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "Cut-resistant gloves for seasonal warehouse staff are not gift cards, alcohol, or personal-use items.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$850.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$850.00 is under $10,000, so the sole-source rule does not apply.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $850.00 is not more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "Conflict of interest declared is false.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": true,
+              "evidence": "With PR-013, the combined amount is $1,750.00 (tier T2). The highest tier of any single request is T1, so the combined tier is higher.",
+              "decided_by": "code check"
+            }
+          ]
+        },
+        "output": {
+          "decision": "ESCALATE",
+          "rules": [
+            "E6"
+          ],
+          "reviewers": [
+            "Procurement Manager"
+          ],
+          "tier": "T1",
+          "facts_used": [
+            "E6: With PR-013, the combined amount is $1,750.00 (tier T2). The highest tier of any single request is T1, so the combined tier is higher."
+          ],
+          "explanation": "This request is not rejected, but it must be reviewed by the Procurement Manager before it can go ahead. With PR-013, the combined amount is $1,750.00 (tier T2). The highest tier of any single request is T1, so the combined tier is higher.",
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": false,
+              "evidence": "$850.00 is within the department's remaining budget of $45,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$850.00 is under $1,000, so no manager sign-off is needed.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$850.00 is under $10,000, so three quotes are not required.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "Cut-resistant gloves for seasonal warehouse staff are not gift cards, alcohol, or personal-use items.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$850.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$850.00 is under $10,000, so the sole-source rule does not apply.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $850.00 is not more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "Conflict of interest declared is false.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": true,
+              "evidence": "With PR-013, the combined amount is $1,750.00 (tier T2). The highest tier of any single request is T1, so the combined tier is higher.",
+              "decided_by": "code check"
+            }
+          ],
+          "rules_not_checked": [],
+          "model_overruled_by_code_checks": [],
+          "computed_facts": {
+            "missing_required_fields": [],
+            "manager_signoff_recorded": false,
+            "quotes_attached": 0,
+            "fewer_than_three_quotes": true,
+            "sole_source_justification_attached": false,
+            "conflict_of_interest_declared": false,
+            "amount_usd": 850,
+            "tier": "T1",
+            "amount_is_1000_or_more": false,
+            "amount_is_10000_or_more": false,
+            "amount_is_50000_or_more": false,
+            "amount_is_more_than_2500": false,
+            "department_budget_remaining_usd": 45000,
+            "amount_is_greater_than_remaining_budget": false,
+            "department_budget_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "vendor_status": "approved",
+            "vendor_status_source_chunk": "66d993f3-2949-5503-83ba-4d457d402f40",
+            "category_is_it_hardware_or_software": false,
+            "earlier_requests_same_requester_and_vendor_within_7_days": [
+              {
+                "request_id": "PR-013",
+                "request_date": "2026-11-09",
+                "amount_usd": 900,
+                "days_before": 3,
+                "memory_id": "31338d20-5f7e-4db2-8e8a-2cd53ffe840a"
+              }
+            ],
+            "combined_amount_usd": 1750,
+            "combined_tier": "T2",
+            "highest_tier_of_any_single_request": "T1",
+            "combined_tier_is_higher_than_each_request_alone": true
+          }
+        },
+        "reasoning": "This request is not rejected, but it must be reviewed by the Procurement Manager before it can go ahead. With PR-013, the combined amount is $1,750.00 (tier T2). The highest tier of any single request is T1, so the combined tier is higher.",
+        "plan": [
+          "Take the Policy agent's rule checks.",
+          "Apply reject rules before escalate rules to reach the decision.",
+          "Name a reviewer for each escalate rule that applies.",
+          "Write the explanation for a reader outside Procurement and store a memory."
+        ],
+        "metadata": {
+          "agent_role": "approver",
+          "step": 3,
+          "request_id": "PR-014",
+          "decision": "ESCALATE",
+          "rules": [
+            "E6"
+          ],
+          "reviewers": [
+            "Procurement Manager"
+          ],
+          "tier": "T1"
+        },
+        "created_at": "2026-11-21 21:46:46.696000+00:00"
+      }
+    ]
+  }
+}

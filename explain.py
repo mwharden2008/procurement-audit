@@ -238,7 +238,7 @@ def show_request_summary(record, requests):
             f"- **Category:** {shown(category)}"
             + (f" (named as the catalog item \"{request['catalog_item']}\")"
                if request.get("catalog_item") else ""),
-            f"- **Request date:** {shown(request.get('request_date'))}",
+            f"- **Request date:** {shown(plain.long_date(request.get('request_date')))}",
             f"- **Business reason given:** {shown(request.get('justification'))}",
         ]
     status = facts.get("vendor_status")
@@ -396,7 +396,7 @@ def show_meko_lookups(record, requests, documents):
         st.markdown("Earlier requests used for the possible split purchase rule (E6, which "
                     "checks whether one purchase was split into smaller orders):")
         st.dataframe(
-            [{"Request": e.get("request_id"), "Date": e.get("request_date"),
+            [{"Request": e.get("request_id"), "Date": plain.long_date(e.get("request_date")),
               "Amount": money(e.get("amount_usd")), "Item": e.get("item") or "not recorded",
               "Days before": e.get("days_before"), "Memory ID": e.get("memory_id")}
              for e in earlier],

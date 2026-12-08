@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from agents.plain_language import TIERS, explain_decision, tier_meaning
+from agents.plain_language import TIERS, explain_decision, long_date, tier_meaning
 from agents.workflow import decide
 from test_policy_agent_offline import (POLICY_DOC, REFERENCE_DOC, UNMAPPED_DOC, FakeMeko,
                                        FakeMekoWithSources, FakeModel, findings, load_request)
@@ -128,8 +128,9 @@ def test_page_does_not_import_meko_or_the_model():
 def test_summary_of_a_current_record_comes_from_the_requests_file(request_id):
     raw = load_request(request_id)
     text = page_text(load_page(request_id))
-    for field in ("requester", "department", "vendor", "item", "request_date", "justification"):
+    for field in ("requester", "department", "vendor", "item", "justification"):
         assert raw[field] in text
+    assert long_date(raw["request_date"]) in text
     assert "data/purchase_requests.json" in text
 
 
@@ -175,11 +176,11 @@ def test_chunk_without_a_document_id_says_so(tmp_path, monkeypatch):
 
 def test_pr014_explanation_names_the_earlier_order_and_meko_memory():
     expected = ("This request is not rejected, but it must be reviewed by the Procurement "
-                "Manager before it can go ahead. Daniel Okafor ordered $900.00 of \"Sixty "
-                "high-visibility vests\" from the same vendor 3 days earlier (PR-013). Together "
-                "the two orders come to $1,750.00. An order that size needs a manager's "
-                "sign-off, and each order alone does not, so this may be one purchase split in "
-                "two. The earlier order was found in Meko's memory.")
+                "Manager before it can go ahead. Daniel Okafor ordered sixty high-visibility "
+                "vests for $900.00 from the same vendor 3 days earlier (PR-013, on November 9, "
+                "2026). Together the two orders come to $1,750.00. Orders of $1,000 or more "
+                "need a manager's sign-off, and each order alone is under that, so this may "
+                "be one purchase split in two. The earlier order was found in Meko's memory.")
     assert plain_explanation("PR-014") == expected
     text = page_text(load_page("PR-014"))
     for words in ("PR-013", "$900.00", "$1,750.00", "Meko's memory"):
@@ -193,9 +194,35 @@ def test_every_fact_in_pr014_comes_from_the_record_or_the_requests_file():
     assert earlier["requester"] == REQUESTS["PR-014"]["requester"] == "Daniel Okafor"
     assert f"${facts['earlier_requests_same_requester_and_vendor_within_7_days'][0]['amount_usd']:,.2f}" in text
     assert f"${facts['combined_amount_usd']:,.2f}" in text
-    assert earlier["item"] in saved["memories"][0] and earlier["item"] in text
+    assert earlier["item"] in saved["memories"][0] and earlier["item"].lower() in text
     for amount in re.findall(r"\$[\d,]+\.\d\d", text):
         assert amount in ("$900.00", "$1,750.00")
+    assert "$1,000 or more" in text                       # the threshold, from the policy
+
+
+@pytest.mark.parametrize("request_id", ALL_IDS)
+def test_no_explanation_states_the_same_amount_twice(request_id):
+    amounts = re.findall(r"\$[\d,]+(?:\.\d\d)?\b", plain_explanation(request_id))
+    assert len(amounts) == len(set(amounts)), amounts
+
+
+def test_dates_are_written_out_and_items_read_naturally():
+    from agents.plain_language import long_date, natural_item
+    assert long_date("2026-11-12") == "November 12, 2026"
+    assert long_date("2026-11-09") == "November 9, 2026"
+    assert long_date("not a date") == "not a date"
+    assert natural_item("Sixty high-visibility vests") == "sixty high-visibility vests"
+    assert natural_item("Bulk order of corrugated shipping boxes") == \
+        "a bulk order of corrugated shipping boxes"
+    assert natural_item("Annual supply of stretch wrap") == "an annual supply of stretch wrap"
+    assert natural_item("Printer paper and toner cartridges") == "printer paper and toner cartridges"
+    assert natural_item("Four Corvid C14 standard laptops", "Corvid Systems") == \
+        "four Corvid C14 standard laptops"
+    assert natural_item("Lanternsoft Office Suite license", "Lanternsoft").startswith("a Lanternsoft")
+    assert natural_item("GPU workstation") == "a GPU workstation"
+    text = page_text(load_page("PR-014"))
+    assert "**Request date:** November 12, 2026" in text
+    assert "2026-11-12" not in text and "2026-11-09" not in text
 
 
 @pytest.mark.parametrize("request_id", ALL_IDS)
@@ -271,7 +298,7 @@ def test_tier_meanings_match_the_policy_file():
 def test_memory_search_names_the_request_found_or_says_none():
     text = page_text(load_page("PR-014"))
     assert ('Found one earlier request by Daniel Okafor to Keystone Safety Gear in the 7 days '
-            'before: PR-013, dated 2026-11-09, $900.00, for "Sixty high-visibility vests". '
+            'before: PR-013, dated November 9, 2026, $900.00, for sixty high-visibility vests. '
             "It came from Meko's memory.") in text
     assert "relevant one(s)" not in text
     requester, vendor = REQUESTS["PR-004"]["requester"], REQUESTS["PR-004"]["vendor"]

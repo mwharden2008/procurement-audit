@@ -1,0 +1,456 @@
+{
+  "request_id": "PR-007",
+  "conversation_id": "59fd5619c125424c90a15a0698669be9",
+  "fetched_at": "2026-12-08T00:30:14+00:00",
+  "source": "Meko conversation_get, include_messages=true",
+  "conversation": {
+    "id": "59fd5619c125424c90a15a0698669be9",
+    "agent_id": "procurement_audit",
+    "user_id": "a9d24d5b-c7a4-41d6-b7b7-782eee57cc3d",
+    "app_id": null,
+    "run_id": null,
+    "title": "PR-007: Annual supply of stretch wrap",
+    "metadata": "{'request_id': 'PR-007', 'agents': ['intake', 'policy', 'approver']}",
+    "created_at": "2026-11-21 21:44:51.186000+00:00",
+    "updated_at": "2026-11-21 21:45:54.455000+00:00",
+    "message_count": 3,
+    "messages": [
+      {
+        "message_id": "d6b40d5d1967b5f7ca6e006e0838b16f",
+        "conversation_id": "59fd5619c125424c90a15a0698669be9",
+        "input": {
+          "request_id": "PR-007",
+          "request_date": "2026-11-06",
+          "requester": "Aisha Grant",
+          "department": "Operations",
+          "vendor": "Redfern Packaging",
+          "item": "Annual supply of stretch wrap",
+          "category": "packaging",
+          "catalog_item": null,
+          "amount_usd": 22000,
+          "justification": "Annual contract renewal. Redfern was the lowest of three quotes.",
+          "manager_signoff": "Victor Lam",
+          "quotes_attached": 3,
+          "sole_source_justification": false,
+          "conflict_of_interest_declared": false
+        },
+        "output": {
+          "status": "accepted",
+          "fields": {
+            "request_id": "PR-007",
+            "request_date": "2026-11-06",
+            "requester": "Aisha Grant",
+            "department": "Operations",
+            "vendor": "Redfern Packaging",
+            "item": "Annual supply of stretch wrap",
+            "category": "packaging",
+            "catalog_item": null,
+            "justification": "Annual contract renewal. Redfern was the lowest of three quotes.",
+            "manager_signoff": "Victor Lam",
+            "amount_usd": 22000,
+            "quotes_attached": 3,
+            "sole_source_justification": false,
+            "conflict_of_interest_declared": false
+          },
+          "missing_required_fields": [],
+          "problems": [],
+          "summary": "Intake extracted the request fields. Every required field is filled in."
+        },
+        "reasoning": "Intake extracted the request fields. Every required field is filled in.",
+        "plan": [
+          "Open the Meko conversation for this request.",
+          "Trim text, read the amount as a number and the quote count as a whole number.",
+          "List any required field that is blank, for the Policy agent to rule on."
+        ],
+        "metadata": {
+          "agent_role": "intake",
+          "step": 1,
+          "request_id": "PR-007",
+          "status": "accepted",
+          "missing_required_fields": []
+        },
+        "created_at": "2026-11-21 21:44:51.931000+00:00"
+      },
+      {
+        "message_id": "0ee634ecab12be30eabca71a6312a80d",
+        "conversation_id": "59fd5619c125424c90a15a0698669be9",
+        "input": {
+          "request_id": "PR-007",
+          "request_date": "2026-11-06",
+          "requester": "Aisha Grant",
+          "department": "Operations",
+          "vendor": "Redfern Packaging",
+          "item": "Annual supply of stretch wrap",
+          "category": "packaging",
+          "catalog_item": null,
+          "justification": "Annual contract renewal. Redfern was the lowest of three quotes.",
+          "manager_signoff": "Victor Lam",
+          "amount_usd": 22000,
+          "quotes_attached": 3,
+          "sole_source_justification": false,
+          "conflict_of_interest_declared": false
+        },
+        "output": {
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": false,
+              "evidence": "$22,000.00 is within the department's remaining budget of $120,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$22,000.00 is $1,000 or more and a manager sign-off is recorded.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$22,000.00 is $10,000 or more with 3 quote(s) attached and no sole-source justification.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "The item is annual stretch wrap supply (packaging), not a gift card, alcohol, or personal-use item.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$22,000.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$22,000.00 is $10,000 or more and no sole-source justification is attached.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $22,000.00 is more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "The requester declared no conflict of interest.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": false,
+              "evidence": "With PR-006, the combined amount is $36,500.00 (tier T3). The highest tier of any single request is T3, so the combined tier is not higher.",
+              "decided_by": "code check"
+            }
+          ],
+          "model_overruled_by_code_checks": [],
+          "model_draft_explanation": "PR-007 is for $22,000 from Redfern Packaging, an approved vendor, within the Operations budget, with manager sign-off and three quotes attached. No rule requires rejection or escalation, so the request can be approved. An earlier request from the same requester to Redfern (PR-006, $14,500, one day earlier) was checked for split purchasing, but both amounts fall in the same approval tier, so this does not trigger an escalation.",
+          "tier": "T3",
+          "computed_facts": {
+            "missing_required_fields": [],
+            "manager_signoff_recorded": true,
+            "quotes_attached": 3,
+            "fewer_than_three_quotes": false,
+            "sole_source_justification_attached": false,
+            "conflict_of_interest_declared": false,
+            "amount_usd": 22000,
+            "tier": "T3",
+            "amount_is_1000_or_more": true,
+            "amount_is_10000_or_more": true,
+            "amount_is_50000_or_more": false,
+            "amount_is_more_than_2500": true,
+            "department_budget_remaining_usd": 120000,
+            "amount_is_greater_than_remaining_budget": false,
+            "department_budget_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "vendor_status": "approved",
+            "vendor_status_source_chunk": "66d993f3-2949-5503-83ba-4d457d402f40",
+            "category_is_it_hardware_or_software": false,
+            "earlier_requests_same_requester_and_vendor_within_7_days": [
+              {
+                "request_id": "PR-006",
+                "request_date": "2026-11-05",
+                "amount_usd": 14500,
+                "days_before": 1,
+                "memory_id": "d9c4510b-2529-46f0-ad70-85eb9330b360"
+              }
+            ],
+            "combined_amount_usd": 36500,
+            "combined_tier": "T3",
+            "highest_tier_of_any_single_request": "T3",
+            "combined_tier_is_higher_than_each_request_alone": false
+          }
+        },
+        "reasoning": "Rules that apply: none. Rules where a code check overruled the model: none.",
+        "plan": [
+          "Retrieve the policy rules and reference data from Meko knowledge.",
+          "Search Meko memory for earlier requests by this requester to this vendor.",
+          "Work out amounts, budget, vendor status and split-purchase sums in code.",
+          "Check every rule, R1 to R6 and E1 to E6, and pass the checks to the Approver."
+        ],
+        "metadata": {
+          "agent_role": "policy",
+          "step": 2,
+          "request_id": "PR-007",
+          "rules_that_apply": [],
+          "knowledge_chunk_ids": [
+            "51a731bf-2a08-530c-8ef5-138fb7ff27fb",
+            "d4bee058-0763-5031-8fd5-01ca463805c2",
+            "2efbaf3b-63fb-5ae8-bb4a-eae3a8e4d6cc",
+            "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+            "15d06d58-cb37-524c-8f96-9c5b56890a33",
+            "2cea88c5-a254-5014-b233-ab4cef990cae",
+            "2245e0f0-a9f2-5931-92f0-fd05aa410beb",
+            "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "297e928a-d6bb-5109-9b3d-6dd4554244bf",
+            "66d993f3-2949-5503-83ba-4d457d402f40",
+            "a67b5814-a556-5fe7-bb11-f2befc26196e"
+          ],
+          "memories_searched": 170,
+          "memories_used": [
+            "d9c4510b-2529-46f0-ad70-85eb9330b360"
+          ],
+          "model_overruled_on": [],
+          "model": "claude-haiku-5-5"
+        },
+        "created_at": "2026-11-21 21:45:02.135000+00:00"
+      },
+      {
+        "message_id": "6b89a450dee60bf14a2fb7d93a1b6c06",
+        "conversation_id": "59fd5619c125424c90a15a0698669be9",
+        "input": {
+          "request_id": "PR-007",
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": false,
+              "evidence": "$22,000.00 is within the department's remaining budget of $120,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$22,000.00 is $1,000 or more and a manager sign-off is recorded.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$22,000.00 is $10,000 or more with 3 quote(s) attached and no sole-source justification.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "The item is annual stretch wrap supply (packaging), not a gift card, alcohol, or personal-use item.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$22,000.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$22,000.00 is $10,000 or more and no sole-source justification is attached.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $22,000.00 is more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "The requester declared no conflict of interest.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": false,
+              "evidence": "With PR-006, the combined amount is $36,500.00 (tier T3). The highest tier of any single request is T3, so the combined tier is not higher.",
+              "decided_by": "code check"
+            }
+          ]
+        },
+        "output": {
+          "decision": "APPROVE",
+          "rules": [],
+          "reviewers": [],
+          "tier": "T3",
+          "facts_used": [],
+          "explanation": "This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $22,000.00 is within the department's remaining budget of $120,000.00. $22,000.00 is $1,000 or more and a manager sign-off is recorded.",
+          "rule_checks": [
+            {
+              "rule": "R1",
+              "applies": false,
+              "evidence": "Every required field is filled in.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R2",
+              "applies": false,
+              "evidence": "The vendor is on the Approved Vendor List with status 'approved'.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R3",
+              "applies": false,
+              "evidence": "$22,000.00 is within the department's remaining budget of $120,000.00.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R4",
+              "applies": false,
+              "evidence": "$22,000.00 is $1,000 or more and a manager sign-off is recorded.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R5",
+              "applies": false,
+              "evidence": "$22,000.00 is $10,000 or more with 3 quote(s) attached and no sole-source justification.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "R6",
+              "applies": false,
+              "evidence": "The item is annual stretch wrap supply (packaging), not a gift card, alcohol, or personal-use item.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E1",
+              "applies": false,
+              "evidence": "$22,000.00 is under $50,000.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E2",
+              "applies": false,
+              "evidence": "$22,000.00 is $10,000 or more and no sole-source justification is attached.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E3",
+              "applies": false,
+              "evidence": "The vendor's status is 'approved' and $22,000.00 is more than $2,500.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E4",
+              "applies": false,
+              "evidence": "The category is not IT hardware or software.",
+              "decided_by": "code check"
+            },
+            {
+              "rule": "E5",
+              "applies": false,
+              "evidence": "The requester declared no conflict of interest.",
+              "decided_by": "model"
+            },
+            {
+              "rule": "E6",
+              "applies": false,
+              "evidence": "With PR-006, the combined amount is $36,500.00 (tier T3). The highest tier of any single request is T3, so the combined tier is not higher.",
+              "decided_by": "code check"
+            }
+          ],
+          "rules_not_checked": [],
+          "model_overruled_by_code_checks": [],
+          "computed_facts": {
+            "missing_required_fields": [],
+            "manager_signoff_recorded": true,
+            "quotes_attached": 3,
+            "fewer_than_three_quotes": false,
+            "sole_source_justification_attached": false,
+            "conflict_of_interest_declared": false,
+            "amount_usd": 22000,
+            "tier": "T3",
+            "amount_is_1000_or_more": true,
+            "amount_is_10000_or_more": true,
+            "amount_is_50000_or_more": false,
+            "amount_is_more_than_2500": true,
+            "department_budget_remaining_usd": 120000,
+            "amount_is_greater_than_remaining_budget": false,
+            "department_budget_source_chunk": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "vendor_status": "approved",
+            "vendor_status_source_chunk": "66d993f3-2949-5503-83ba-4d457d402f40",
+            "category_is_it_hardware_or_software": false,
+            "earlier_requests_same_requester_and_vendor_within_7_days": [
+              {
+                "request_id": "PR-006",
+                "request_date": "2026-11-05",
+                "amount_usd": 14500,
+                "days_before": 1,
+                "memory_id": "d9c4510b-2529-46f0-ad70-85eb9330b360"
+              }
+            ],
+            "combined_amount_usd": 36500,
+            "combined_tier": "T3",
+            "highest_tier_of_any_single_request": "T3",
+            "combined_tier_is_higher_than_each_request_alone": false
+          }
+        },
+        "reasoning": "This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $22,000.00 is within the department's remaining budget of $120,000.00. $22,000.00 is $1,000 or more and a manager sign-off is recorded.",
+        "plan": [
+          "Take the Policy agent's rule checks.",
+          "Apply reject rules before escalate rules to reach the decision.",
+          "Name a reviewer for each escalate rule that applies.",
+          "Write the explanation for a reader outside Procurement and store a memory."
+        ],
+        "metadata": {
+          "agent_role": "approver",
+          "step": 3,
+          "request_id": "PR-007",
+          "decision": "APPROVE",
+          "rules": [],
+          "reviewers": [],
+          "tier": "T3"
+        },
+        "created_at": "2026-11-21 21:45:03.149000+00:00"
+      }
+    ]
+  }
+}

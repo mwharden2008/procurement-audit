@@ -99,6 +99,17 @@ class Meko:
             metadata=json.dumps(metadata) if metadata else None,
         )
 
+    async def get_conversation(self, conversation_id, limit=100):
+        """One stored conversation with its messages (the decision's trace)."""
+        return await self.call(
+            "conversation_get",
+            conversation_id=conversation_id,
+            datapack_id=self.datapack_id,
+            agent_id=self.agent_id,
+            include_messages=True,
+            limit=limit,
+        )
+
     async def track_tokens(self, conversation_id, model, input_tokens,
                            output_tokens, message_id=None):
         return await self.call(

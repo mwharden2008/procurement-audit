@@ -209,7 +209,7 @@ def test_approver_explains_a_split_purchase_from_the_facts_and_memory():
                                 FakeModel(findings({"E6"}, tier="T1")), "test-model"))
     decision = record["decision"]
     explanation = decision["explanation"]
-    for words in ("Daniel Okafor", "PR-013", "$900.00", '"Sixty high-visibility vests"',
+    for words in ("Daniel Okafor", "PR-013", "$900.00", 'ordered sixty high-visibility vests for $900.00',
                   "3 days earlier", "$1,750.00", "manager's sign-off", "split in two",
                   "Meko's memory"):
         assert words in explanation, words
@@ -222,7 +222,7 @@ def test_approver_explains_a_split_purchase_from_the_facts_and_memory():
     # A memory that does not name the item: the item is left out, not made up.
     plain_memory = asyncio.run(decide(load_request("PR-014"), FakeMeko(),
                                       FakeModel(findings({"E6"}, tier="T1")), "test-model"))
-    assert "$900.00 of goods" in plain_memory["decision"]["explanation"]
+    assert "ordered goods for $900.00" in plain_memory["decision"]["explanation"]
     assert "vests" not in plain_memory["decision"]["explanation"]
 
 
