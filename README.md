@@ -47,8 +47,10 @@ python3 -m venv .venv
 
 - **Tests:** run them with `python -m pytest` as shown, not plain `pytest`, so the
   project folder is on Python's import path. Expected result: `134 passed`.
-- **Explain page:** Streamlit opens it at http://localhost:8501 (press Ctrl+C in
-  the terminal to stop it). Pick a request from the list.
+- **Explain page:** Streamlit prints a "Local URL" in the terminal. Open it in a
+  browser: usually http://localhost:8501, or the next port up, such as 8502, if 8501
+  is in use. Pick a request from the list, and press Ctrl+C in the terminal to stop
+  the page.
 - **Audit report:** open [`reports/audit_report.md`](reports/audit_report.md). It
   is generated from the Meko traces saved in `traces/`.
 - **Answer-key check:** `python tests/reference_solver.py` applies the policy in
