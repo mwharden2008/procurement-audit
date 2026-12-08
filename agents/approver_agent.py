@@ -5,9 +5,10 @@ in the same Meko conversation:
   1. applies the policy's order: any reject rule means REJECT, otherwise any
      escalate rule means ESCALATE, otherwise APPROVE;
   2. names the reviewers for an escalation;
-  3. writes the plain-language explanation from that final decision and the
-     evidence for the rules that decided it, so the explanation and the
-     decision cannot disagree. The Policy model's draft is kept in the Policy
+  3. writes the plain-language explanation from that final decision, the facts
+     for the rules that decided it and the request itself
+     (agents/plain_language.py, also used by the explain page), so the
+     explanation and the decision cannot disagree. The Policy model's draft is kept in the Policy
      step of the trace but is not used;
   4. records the decision as its own step in the trace;
   5. stores a memory of the outcome for later decisions to find.
@@ -27,7 +28,8 @@ async def run(request, policy, meko, conversation_id):
     """Record the final decision and the memory. Returns the decision dict."""
     request_id = request["request_id"]
     decision = final_outcome(policy["rule_checks"], policy["model_overruled_by_code_checks"],
-                             policy["tier"])
+                             policy["tier"], facts=policy["computed_facts"], request=request,
+                             memories=policy.get("memories"))
     decision["computed_facts"] = policy["computed_facts"]
 
     rules = ", ".join(decision["rules"]) or "no rules cited"

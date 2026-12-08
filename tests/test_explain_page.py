@@ -8,11 +8,13 @@ new format are made with the faked Meko and model. Nothing calls Meko or the mod
 import ast
 import asyncio
 import json
+import re
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from agents.plain_language import TIERS, explain_decision, tier_meaning
 from agents.workflow import decide
 from test_policy_agent_offline import (POLICY_DOC, REFERENCE_DOC, UNMAPPED_DOC, FakeMeko,
                                        FakeMekoWithSources, FakeModel, findings, load_request)
@@ -42,9 +44,24 @@ def table_with(app, column):
 
 
 def page_text(app):
+    """All the text on the page, with the escaped dollar signs shown as "$"."""
     parts = [m.value for m in app.markdown] + [c.value for c in app.caption]
     parts += [b.value for b in app.success] + [b.value for b in app.error] + [b.value for b in app.warning]
-    return "\n".join(parts)
+    return "\n".join(parts).replace("\\$", "$")
+
+
+ALL_IDS = [f"PR-{n:03d}" for n in range(1, 20)]
+REQUESTS = {r["request_id"]: r for r in json.loads(
+    (ROOT / "data" / "purchase_requests.json").read_text(encoding="utf-8"))}
+
+
+def plain_explanation(request_id):
+    saved = record(request_id)
+    decision = saved["decision"]
+    return explain_decision(decision["decision"], decision["rules"], decision["reviewers"],
+                            {c["rule"]: c for c in decision["rule_checks"]},
+                            decision["computed_facts"], REQUESTS[request_id], saved["memories"],
+                            {rid: r["item"] for rid, r in REQUESTS.items()})
 
 
 @pytest.mark.parametrize("request_id", ["PR-004", "PR-014", "PR-016"])
@@ -55,7 +72,10 @@ def test_page_shows_the_recorded_decision(request_id):
 
     assert app.header[0].value == f"Decision: {decision['decision']}"
     text = page_text(app)
+    assert f"**In plain words:** {plain_explanation(request_id)}" in text
+    # The saved wording differs, so it is also shown word for word, labelled.
     assert decision["explanation"] in text
+    assert "Explanation as recorded in the trace" in text
     for rule in decision["rules"]:
         assert f"**{rule}." in text
     for reviewer in decision["reviewers"]:
@@ -86,15 +106,22 @@ def test_reject_decision_quotes_the_policy_wording():
     assert "The vendor is not on the Approved Vendor List, or its status is \"suspended\"." in page_text(app)
 
 
-def test_page_does_not_import_meko_or_the_model():
-    tree = ast.parse(PAGE.read_text(encoding="utf-8"))
+def imports_of(path):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     imported = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            imported |= {a.name.split(".")[0] for a in node.names}
+            imported |= {a.name for a in node.names}
         elif isinstance(node, ast.ImportFrom):
-            imported.add((node.module or "").split(".")[0])
-    assert imported <= {"json", "os", "re", "pathlib", "streamlit"}
+            imported |= {f"{node.module}.{a.name}" if node.module == "agents" else node.module
+                         for a in node.names}
+    return imported
+
+
+def test_page_does_not_import_meko_or_the_model():
+    assert imports_of(PAGE) <= {"json", "os", "re", "pathlib", "streamlit",
+                                "agents.plain_language"}
+    assert imports_of(ROOT / "agents" / "plain_language.py") <= {"re"}
 
 
 @pytest.mark.parametrize("request_id", ["PR-004", "PR-014", "PR-016"])
@@ -141,3 +168,123 @@ def test_chunk_without_a_document_id_says_so(tmp_path, monkeypatch):
     (tmp_path / "PR-004.json").write_text(json.dumps(new), encoding="utf-8")
     monkeypatch.setenv("EXPLAIN_RUNS_DIR", str(tmp_path))
     assert "From:** no document ID given by Meko" in page_text(load_page(None))
+
+
+# ---------------------------------------------------------------- plain wording
+
+
+def test_pr014_explanation_names_the_earlier_order_and_meko_memory():
+    expected = ("This request is not rejected, but it must be reviewed by the Procurement "
+                "Manager before it can go ahead. Daniel Okafor ordered $900.00 of \"Sixty "
+                "high-visibility vests\" from the same vendor 3 days earlier (PR-013). Together "
+                "the two orders come to $1,750.00. An order that size needs a manager's "
+                "sign-off, and each order alone does not, so this may be one purchase split in "
+                "two. The earlier order was found in Meko's memory.")
+    assert plain_explanation("PR-014") == expected
+    text = page_text(load_page("PR-014"))
+    for words in ("PR-013", "$900.00", "$1,750.00", "Meko's memory"):
+        assert words in text.split("**In plain words:** ")[1].split("\n")[0], words
+
+
+def test_every_fact_in_pr014_comes_from_the_record_or_the_requests_file():
+    saved, earlier = record("PR-014"), REQUESTS["PR-013"]
+    facts = saved["decision"]["computed_facts"]
+    text = plain_explanation("PR-014")
+    assert earlier["requester"] == REQUESTS["PR-014"]["requester"] == "Daniel Okafor"
+    assert f"${facts['earlier_requests_same_requester_and_vendor_within_7_days'][0]['amount_usd']:,.2f}" in text
+    assert f"${facts['combined_amount_usd']:,.2f}" in text
+    assert earlier["item"] in saved["memories"][0] and earlier["item"] in text
+    for amount in re.findall(r"\$[\d,]+\.\d\d", text):
+        assert amount in ("$900.00", "$1,750.00")
+
+
+@pytest.mark.parametrize("request_id", ALL_IDS)
+def test_no_explanation_contains_a_bare_tier_code(request_id):
+    for text in (plain_explanation(request_id),):
+        assert not re.search(r"\bT[1-4]\b(?! \()", text), text
+
+
+def split_recorded(app):
+    """(page text outside the word-for-word trace text, [(recorded text, its key)])."""
+    elements = [m.value.replace("\\$", "$") for m in app.markdown]
+    plain_parts, recorded, i = [], [], 0
+    while i < len(elements):
+        if "as recorded in the trace" in elements[i]:
+            plain_parts.append(elements[i])
+            key = elements[i + 2] if (i + 2 < len(elements)
+                                      and elements[i + 2].startswith("Terms in the recorded")) else ""
+            recorded.append((elements[i + 1], key))
+            plain_parts.append(key)
+            i += 3 if key else 2
+        else:
+            plain_parts.append(elements[i])
+            i += 1
+    others = [c.value for c in app.caption] + [b.value for b in app.success]
+    others += [b.value for b in app.error] + [b.value for b in app.warning]
+    return "\n".join(plain_parts + others).replace("\\$", "$"), recorded
+
+
+FIELD_NAME = r"\b[a-z]+(?:_[a-z0-9]+)+\b"
+
+
+@pytest.mark.parametrize("request_id", ALL_IDS)
+def test_page_shows_no_bare_tier_code_rule_id_or_field_name(request_id):
+    text, recorded = split_recorded(load_page(request_id))
+    # A tier code is followed by its meaning, or starts a key entry "T2 means orders ...".
+    for match in re.finditer(r"\bT[1-4]\b", text):
+        after = text[match.end():match.end() + 15]
+        assert after.startswith((" (orders", " means orders")), text[match.start() - 60:match.end() + 40]
+    # A rule ID has its name beside it: "E6. Possible ...", "E6 (possible ...", "E2, sole ...".
+    for match in re.finditer(r"\b[RE][1-6]\b", text + "".join(r for r, _ in recorded)):
+        whole = text + "".join(r for r, _ in recorded)
+        assert re.match(r"(\. [A-Z]| \([A-Za-z]|, [a-z])", whole[match.end():match.end() + 3]), \
+            whole[match.start() - 60:match.end() + 40]
+    # Field names appear only as key entries ("gift_cards means ..."). File names are fine.
+    words = text.replace("data/purchase_requests.json", "")
+    for match in re.finditer(FIELD_NAME, words):
+        assert words[match.end():].startswith(" means "), words[match.start() - 60:match.end() + 40]
+    assert "relevant one(s)" not in text
+    # Text recorded word for word keeps its codes, and the key below it explains each one.
+    for words, key in recorded:
+        for code in set(re.findall(r"\bT[1-4]\b", words)):
+            assert f"{code} means orders" in key, (code, key)
+        for name in set(re.findall(FIELD_NAME, words)):
+            assert f"{name} means " in key, (name, key)
+
+
+def test_tier_meanings_match_the_policy_file():
+    policy = (ROOT / "policy" / "procurement_policy.md").read_text(encoding="utf-8")
+    rows = dict((m.group(1), (m.group(2), m.group(3)))
+                for m in re.finditer(r"^\| (T\d) \| (.+?) \| (.+?) \|$", policy, re.M))
+    assert set(rows) == set(TIERS)
+    for tier, (amount, extra) in rows.items():
+        assert TIERS[tier]["band"].lower() == amount.lower()
+        needs = TIERS[tier]["needs"]
+        if extra == "None":
+            assert needs is None
+        else:
+            words = lambda t: set(re.findall(r"[a-z]+", t.lower().replace("manager's", "manager")))
+            assert words(needs) - {"a"} == words(extra) - {"a"}, tier
+    assert tier_meaning("T2") == "orders of $1,000 to $9,999.99 need a manager's sign-off"
+
+
+def test_memory_search_names_the_request_found_or_says_none():
+    text = page_text(load_page("PR-014"))
+    assert ('Found one earlier request by Daniel Okafor to Keystone Safety Gear in the 7 days '
+            'before: PR-013, dated 2026-11-09, $900.00, for "Sixty high-visibility vests". '
+            "It came from Meko's memory.") in text
+    assert "relevant one(s)" not in text
+    requester, vendor = REQUESTS["PR-004"]["requester"], REQUESTS["PR-004"]["vendor"]
+    assert (f"None was found: Meko's memory holds no earlier request by {requester} to {vendor} "
+            "in the 7 days before this one.") in page_text(load_page("PR-004"))
+
+
+def test_agent_steps_are_normal_text():
+    app = load_page("PR-014")
+    steps = [m.value for m in app.markdown if m.value.startswith("**Step ")]
+    assert len(steps) == 3
+    for step in steps:
+        assert ":" + "small" not in step and ":gray" not in step and "<" not in step
+        assert step not in [c.value for c in app.caption]
+    # Dollar signs are escaped so Streamlit does not render text between them as maths.
+    assert "\\$900.00" in steps[1]

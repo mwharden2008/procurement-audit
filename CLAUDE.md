@@ -33,16 +33,17 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `data/meko_documents.json` | Meko document ID to file name for the two knowledge base files (as of November 19, 2026). The only place this mapping is kept |
 | `data/expected_decisions.json` | Answer key. Never give it to the agents or upload it to Meko. |
 | `tests/reference_solver.py` | Plain-Python solver that checks the answer key (19 of 19) |
-| `tests/test_policy_agent_offline.py` | Offline tests of the three-agent flow, Meko and the model faked (31 tests) |
+| `tests/test_policy_agent_offline.py` | Offline tests of the three-agent flow, Meko and the model faked (32 tests) |
 | `agents/meko_client.py` | MCP client for Meko (streamable HTTP, Bearer API key, `mcp` 2.x) |
 | `agents/workflow.py` | Runs Intake, Policy and Approver for one request in one Meko conversation |
 | `agents/intake_agent.py` | Intake agent (step 1): opens the trace, checks and extracts the request fields |
 | `agents/policy_agent.py` | Policy agent (step 2): retrieval, facts, code checks, model call, rule checks |
 | `agents/approver_agent.py` | Approver agent (step 3): final decision, reviewers, explanation, memory |
-| `agents/rules.py` | Resolve logic: `combine_checks` (Policy), `final_outcome` and `explain` (Approver), `resolve` |
+| `agents/rules.py` | Resolve logic: `combine_checks` (Policy), `final_outcome` (Approver), `resolve` |
+| `agents/plain_language.py` | The one plain-language explanation (`explain_decision`), used by the Approver for new records and by the page for every record. No rule ID, tier code or field name without its meaning |
 | `agents/facts.py` | Arithmetic and lookups done in code, vendor-list completeness, `code_checks` verdicts per rule |
 | `explain.py` | "Explain this decision" Streamlit page: `streamlit run explain.py`. Reads only runs/, the policy file and data/purchase_requests.json |
-| `tests/test_explain_page.py` | Offline tests of the page (PR-004, PR-014, PR-016 and a new-format record) |
+| `tests/test_explain_page.py` | Offline tests of the page and the plain wording: all 19 requests, PR-014's explanation, no bare tier codes, rule IDs or field names (58 tests) |
 | `run_one.py` | Decide one request: `python run_one.py PR-004` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all |
 | `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned); the current 19 predate that |
@@ -87,8 +88,11 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
 
 **Approver (step 3), code only**
 9. `rules.final_outcome` applies reject-before-escalate and names the reviewers.
-10. `rules.explain` writes the plain-language explanation from the final decision
-    and the evidence for its deciding rules, so the two cannot disagree. The
+10. `plain_language.explain_decision` writes the plain-language explanation from
+    the final decision, the facts for its deciding rules, the request and the Meko
+    memories used, so the two cannot disagree. The page uses the same function;
+    where it differs from an older record's saved text, the page also shows the
+    saved text word for word in its technical section. The
     model's draft explanation stays in the Policy step of the trace but is not used.
 11. `memory_add` stores a memory of the outcome with structured metadata.
 

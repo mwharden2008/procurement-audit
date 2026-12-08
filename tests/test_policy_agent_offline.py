@@ -192,6 +192,40 @@ def test_model_sees_request_knowledge_and_memories():
         "This request is not rejected, but it must be reviewed by the Procurement Manager")
 
 
+def test_approver_explains_a_split_purchase_from_the_facts_and_memory():
+    """The Approver writes the same plain-language explanation the page shows."""
+    from agents.plain_language import explain_decision
+
+    class MemoryInApproverFormat(FakeMeko):
+        async def search_memory(self, conversation_id, query, limit=100):
+            found = await super().search_memory(conversation_id, query, limit)
+            found[0]["memory"] = (
+                "Purchase request PR-013 dated 2026-11-09: Daniel Okafor (Warehouse) requested "
+                "$900.00 from Keystone Safety Gear for Sixty high-visibility vests. "
+                "Decision: APPROVE (no rules cited).")
+            return found
+
+    record = asyncio.run(decide(load_request("PR-014"), MemoryInApproverFormat(),
+                                FakeModel(findings({"E6"}, tier="T1")), "test-model"))
+    decision = record["decision"]
+    explanation = decision["explanation"]
+    for words in ("Daniel Okafor", "PR-013", "$900.00", '"Sixty high-visibility vests"',
+                  "3 days earlier", "$1,750.00", "manager's sign-off", "split in two",
+                  "Meko's memory"):
+        assert words in explanation, words
+    checks = {c["rule"]: c for c in decision["rule_checks"]}
+    assert explanation == explain_decision(decision["decision"], decision["rules"],
+                                           decision["reviewers"], checks,
+                                           decision["computed_facts"], record["request"],
+                                           record["memories"])
+
+    # A memory that does not name the item: the item is left out, not made up.
+    plain_memory = asyncio.run(decide(load_request("PR-014"), FakeMeko(),
+                                      FakeModel(findings({"E6"}, tier="T1")), "test-model"))
+    assert "$900.00 of goods" in plain_memory["decision"]["explanation"]
+    assert "vests" not in plain_memory["decision"]["explanation"]
+
+
 def test_only_rules_marked_as_applying_are_cited():
     decision = resolve(findings({"R2"}))
     assert decision["rules"] == ["R2"]
@@ -356,7 +390,9 @@ def test_explanation_always_matches_the_final_decision():
     assert "rejected" not in approve["explanation"]
 
     reject = resolve(findings({"R6"}, explanation="This request is approved."))
-    assert reject["explanation"] == "This request is rejected. evidence for R6."
+    assert reject["explanation"].startswith("This request is rejected.")
+    assert "gift cards, alcohol or items for personal use" in reject["explanation"]
+    assert "approved" not in reject["explanation"]
 
     escalate = resolve(findings({"E1", "E4"}, explanation="Approved."))
     assert escalate["explanation"].startswith(

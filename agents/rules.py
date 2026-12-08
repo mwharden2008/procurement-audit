@@ -4,10 +4,13 @@ The work is split between two agents:
   - the Policy agent calls `combine_checks` to merge the model's rule checks
     with the code checks (the code verdict wins where they disagree);
   - the Approver agent calls `final_outcome` to apply reject-before-escalate,
-    name the reviewers and write the explanation from the final decision.
+    name the reviewers and write the explanation from the final decision
+    (agents/plain_language.py).
 
 `resolve` runs both halves in one call and gives the same result.
 """
+
+from agents.plain_language import explain_decision
 
 RULE_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "E1", "E2", "E3", "E4", "E5", "E6"]
 REVIEWERS = {
@@ -43,37 +46,14 @@ def combine_checks(findings, verified=None):
     return checks, overrides
 
 
-REVIEWER_NAMES = {"IT Security": "the IT Security team"}
+def final_outcome(checks, overrides, tier, facts=None, request=None, memories=None):
+    """Apply reject-before-escalate and write the decision record.
 
-
-def sentence(text):
-    text = text.strip()
-    return text if text.endswith((".", "!", "?")) else text + "."
-
-
-def explain(decision, rules, reviewers, checks):
-    """Plain-language explanation built from the final decision itself.
-
-    The first sentence states the outcome; the rest give the evidence for each
-    rule that decided it. Because it is built from the decision, it cannot say
-    something different from the decision.
+    The explanation comes from plain_language.explain_decision, the same
+    function the "explain this decision" page uses. `facts`, `request` and
+    `memories` (the Meko memory texts the Policy agent used) give it the
+    specific facts; without them it falls back to the recorded evidence.
     """
-    if decision == "REJECT":
-        opening = "This request is rejected."
-        evidence = [checks[rule]["evidence"] for rule in rules]
-    elif decision == "ESCALATE":
-        names = [REVIEWER_NAMES.get(r, f"the {r}") for r in reviewers]
-        opening = (f"This request is not rejected, but it must be reviewed by "
-                   f"{' and '.join(names)} before it can go ahead.")
-        evidence = [checks[rule]["evidence"] for rule in rules]
-    else:
-        opening = "This request is approved. It meets every rule in the procurement policy."
-        evidence = [checks[rule]["evidence"] for rule in ("R2", "R3", "R4") if rule in checks]
-    return " ".join([opening] + [sentence(e) for e in evidence])
-
-
-def final_outcome(checks, overrides, tier):
-    """Apply reject-before-escalate and write the decision record."""
     applied = [rule for rule in RULE_IDS if checks.get(rule, {}).get("applies")]
     reject = [rule for rule in applied if rule.startswith("R")]
     escalate = [rule for rule in applied if rule.startswith("E")]
@@ -91,7 +71,8 @@ def final_outcome(checks, overrides, tier):
         "reviewers": reviewers,
         "tier": tier,
         "facts_used": [f"{rule}: {checks[rule]['evidence']}" for rule in rules],
-        "explanation": explain(decision, rules, reviewers, checks),
+        "explanation": explain_decision(decision, rules, reviewers, checks, facts, request,
+                                        memories),
         "rule_checks": [checks[rule] for rule in RULE_IDS if rule in checks],
         "rules_not_checked": [rule for rule in RULE_IDS if rule not in checks],
         "model_overruled_by_code_checks": overrides,

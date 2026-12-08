@@ -7,6 +7,12 @@ file policy/procurement_policy.md, the sample requests in
 data/purchase_requests.json and the Meko document names in
 data/meko_documents.json. It does not call Meko or the model.
 
+The plain-language wording comes from agents/plain_language.py, the same
+code the Approver agent uses to write the explanation in new records. Where
+the page's wording differs from the explanation saved in a record, the saved
+one is shown word for word in the technical details, labelled as recorded in
+the trace.
+
 Records written since November 28, 2026 also hold the fields the Intake agent
 extracted ("request") and the text of every chunk Meko returned ("chunks").
 The page uses those when a record has them; for older records it reads the
@@ -19,6 +25,8 @@ import re
 from pathlib import Path
 
 import streamlit as st
+
+from agents import plain_language as plain
 
 ROOT = Path(__file__).resolve().parent
 RUNS = Path(os.environ.get("EXPLAIN_RUNS_DIR") or ROOT / "runs")
@@ -100,8 +108,17 @@ def load_policy():
 # ---------------------------------------------------------------- helpers
 
 
+def md(text):
+    """Markdown with dollar signs escaped, so "$900 ... $1,750" is not read as maths."""
+    return str(text).replace("$", r"\$")
+
+
 def money(value):
     return "not recorded" if value is None else f"${value:,.2f}"
+
+
+def count(value):
+    return f"{value:,}" if isinstance(value, int) else "an unrecorded number of"
 
 
 def yes_no(value):
@@ -117,7 +134,23 @@ def shown(value):
 
 def rule_name(rule, policy_rules):
     info = policy_rules.get(rule)
-    return f"{rule}. {info['title']}" if info else rule
+    return f"{rule}. {info['title']}" if info else plain.rule_label(rule)
+
+
+def rule_list(rules, policy_rules):
+    """Rule IDs, each with its name: "R1 (Incomplete request), E6 (...)"."""
+    named = [f"{r} ({policy_rules[r]['title']})" if r in policy_rules else plain.rule_label(r)
+             for r in rules]
+    return ", ".join(named) or "none"
+
+
+def name_rule_ids(text, policy_rules):
+    """Put the rule's name beside any bare rule ID in a piece of policy text."""
+    def named(match):
+        rule = match.group(1)
+        title = policy_rules.get(rule, {}).get("title") or plain.RULE_TITLES.get(rule)
+        return f"{rule}, {title.lower()}" if title else rule
+    return re.sub(r"\b([RE][1-6])\b", named, text)
 
 
 def source_name(chunk, documents):
@@ -129,81 +162,120 @@ def source_name(chunk, documents):
     return f"{name} (document ID {document_id})" if name else f"document ID {document_id}"
 
 
+def request_of(record, requests):
+    """(request fields, where they came from) for a record."""
+    if record.get("request") is not None:
+        return record["request"], "the fields the Intake agent extracted, saved in the record"
+    return requests.get(record["request_id"]), "the sample requests file, data/purchase_requests.json"
+
+
+def earlier_items(requests):
+    return {rid: r.get("item") for rid, r in requests.items()}
+
+
+def page_explanation(record, requests):
+    """The plain-language explanation, built by the same code as the Approver's."""
+    decision = record["decision"]
+    request, _ = request_of(record, requests)
+    checks = {c["rule"]: c for c in decision["rule_checks"]}
+    return plain.explain_decision(decision["decision"], decision["rules"], decision["reviewers"],
+                                  checks, decision.get("computed_facts"), request,
+                                  record.get("memories"), earlier_items(requests))
+
+
+def earlier_found(record, requests):
+    return plain.earlier_requests(record["decision"].get("computed_facts"),
+                                  record.get("memories"), earlier_items(requests))
+
+
+def memory_finding(record, requests):
+    """One plain sentence on what the memory search found."""
+    request, _ = request_of(record, requests)
+    who = (request or {}).get("requester") or "this requester"
+    vendor = (request or {}).get("vendor") or "this vendor"
+    found = earlier_found(record, requests)
+    if not found:
+        return (f"None was found: Meko's memory holds no earlier request by {who} to {vendor} "
+                f"in the 7 days before this one.")
+    listed = "; ".join(plain.describe_earlier(e) for e in found)
+    return (f"Found {'one' if len(found) == 1 else len(found)} earlier request"
+            f"{'' if len(found) == 1 else 's'} by {who} to {vendor} in the 7 days before: "
+            f"{listed}. {'It' if len(found) == 1 else 'They'} came from Meko's memory.")
+
+
 # ---------------------------------------------------------------- sections
 
 
-def show_decision(record):
+def show_decision(record, requests):
     decision = record["decision"]
     outcome = decision["decision"]
     st.header(f"Decision: {outcome}")
     box = {"APPROVE": st.success, "REJECT": st.error, "ESCALATE": st.warning}.get(outcome, st.info)
     box(DECISION_WORDS.get(outcome, outcome))
-    st.markdown(f"**In plain words:** {decision['explanation']}")
+    st.markdown(md(f"**In plain words:** {page_explanation(record, requests)}"))
     if decision["reviewers"]:
         st.markdown("**Who must review it:** " + ", ".join(decision["reviewers"]))
 
 
-def show_request_summary(record, requests, tiers):
+def show_request_summary(record, requests):
     facts = record["decision"]["computed_facts"]
     st.subheader("The request, in short")
-
-    request, origin = record.get("request"), "the fields the Intake agent extracted, saved in the record"
-    if request is None:
-        request = requests.get(record["request_id"])
-        origin = "the sample requests file, data/purchase_requests.json"
+    request, origin = request_of(record, requests)
 
     tier = facts.get("tier") or record["decision"].get("tier")
-    band = tiers.get(tier, {})
     amount = money(facts.get("amount_usd"))
-    if band:
-        amount += f", which is tier {tier} ({band['amount']}; extra requirements: {band['extra']})"
-    elif tier:
-        amount += f", tier {tier}"
+    if tier in plain.TIERS:
+        amount += f", which puts it in {plain.tier_with_meaning(tier)}"
 
     lines = []
     if request:
-        category = request.get("category")
+        category = plain.category_name(request.get("category"))
         lines += [
             f"- **Requested by:** {shown(request.get('requester'))}, "
             f"{shown(request.get('department'))} department",
             f"- **Vendor:** {shown(request.get('vendor'))}",
             f"- **What for:** {shown(request.get('item'))}",
-            f"- **Category:** {shown(category.replace('_', ' ') if isinstance(category, str) else category)}"
-            + (f" (catalog item: {request['catalog_item']})" if request.get("catalog_item") else ""),
+            f"- **Category:** {shown(category)}"
+            + (f" (named as the catalog item \"{request['catalog_item']}\")"
+               if request.get("catalog_item") else ""),
             f"- **Request date:** {shown(request.get('request_date'))}",
             f"- **Business reason given:** {shown(request.get('justification'))}",
         ]
+    status = facts.get("vendor_status")
     lines += [
         f"- **Amount:** {amount}",
         f"- **Department's remaining budget this quarter:** "
         f"{money(facts.get('department_budget_remaining_usd'))}",
-        f"- **Vendor's status on the Approved Vendor List:** "
-        f"{facts.get('vendor_status') or 'not on the list'}",
+        f"- **Vendor's standing on the Approved Vendor List:** "
+        f"{plain.VENDOR_STATUS.get(status, status or 'not recorded')}",
         f"- **Manager sign-off recorded:** {yes_no(facts.get('manager_signoff_recorded'))}"
         + (f" ({request['manager_signoff']})" if request and request.get("manager_signoff") else ""),
-        f"- **Quotes attached:** {facts.get('quotes_attached', 'not recorded')}",
-        f"- **Sole-source justification attached:** "
-        f"{yes_no(facts.get('sole_source_justification_attached'))}",
-        f"- **Requester declared a conflict of interest:** "
+        f"- **Competitive quotes attached:** {facts.get('quotes_attached', 'not recorded')}",
+        f"- **Statement that only one supplier can provide it (sole-source justification) "
+        f"attached:** {yes_no(facts.get('sole_source_justification_attached'))}",
+        f"- **Requester declared a personal or financial tie to the vendor:** "
         f"{yes_no(facts.get('conflict_of_interest_declared'))}"
         + (f" ({request['conflict_of_interest_note']})"
            if request and request.get("conflict_of_interest_note") else ""),
         f"- **IT hardware or software:** {yes_no(facts.get('category_is_it_hardware_or_software'))}",
     ]
     missing = facts.get("missing_required_fields") or []
-    lines.append("- **Required information missing:** " + (", ".join(missing) if missing else "none"))
-    st.markdown("\n".join(lines))
+    lines.append("- **Required information missing:** "
+                 + (plain.field_list(missing) if missing else "none"))
+    st.markdown(md("\n".join(lines)))
     if request:
-        st.caption(f"Request details come from {origin}. The amount, budget, vendor status "
-                   "and checks come from the decision record.")
+        st.caption(md(f"Request details come from {origin}. The amount, budget, vendor standing "
+                      "and checks come from the decision record."))
     else:
         st.caption("This request is not in the record or in data/purchase_requests.json, so "
                    "only the figures from the decision record are shown.")
 
 
-def show_deciding_rules(record, policy_rules):
+def show_deciding_rules(record, requests, policy_rules):
     decision = record["decision"]
     checks = {c["rule"]: c for c in decision["rule_checks"]}
+    request, _ = request_of(record, requests)
+    earlier = earlier_found(record, requests)
     st.subheader("The rules that decided it")
     if not decision["rules"]:
         st.markdown("No rule applied. The policy says a request that no reject rule and no "
@@ -221,63 +293,74 @@ def show_deciding_rules(record, policy_rules):
         check = checks.get(rule, {})
         with st.container(border=True):
             st.markdown(f"**{rule_name(rule, policy_rules)}**")
-            st.markdown(f"*What the policy says:* {info.get('wording', 'Not found in the policy file.')}")
+            wording = info.get("wording", "Not found in the policy file.")
+            st.markdown(md(f"*What the policy says:* {name_rule_ids(wording, policy_rules)}"))
+            st.markdown(md(f"*Why the rule exists:* {plain.GUARDS.get(rule, 'not recorded')}"))
             if info.get("reviewer"):
                 st.markdown(f"*Reviewer named by the policy:* {info['reviewer']}")
-            st.markdown(f"*Evidence for this request:* {check.get('evidence', 'not recorded')}")
+            facts_text = plain.rule_facts(rule, check, decision.get("computed_facts"), request,
+                                          earlier)
+            st.markdown(md(f"*What was found for this request:* {plain.sentence(facts_text)}"))
             st.markdown(f"*Settled by:* {SETTLED_BY.get(check.get('decided_by'), check.get('decided_by', 'not recorded'))}")
 
 
-def show_agent_steps(record):
+def show_agent_steps(record, requests, policy_rules):
     decision = record["decision"]
     steps = {s["step"]: s for s in record["steps"]}
     checks = decision["rule_checks"]
     by_code = [c["rule"] for c in checks if c["decided_by"] == "code check"]
     by_model = [c["rule"] for c in checks if c["decided_by"] == "model"]
     overruled = decision.get("model_overruled_by_code_checks") or []
+    overruled_rules = [o["rule"] if isinstance(o, dict) else str(o) for o in overruled]
     tokens = record.get("tokens") or {}
 
     st.subheader("What each of the three agents did")
 
     intake = steps.get(1, {})
-    st.markdown(
+    missing = intake.get("missing_required_fields")
+    if missing is None:
+        missing = decision.get("computed_facts", {}).get("missing_required_fields") or []
+    intake_result = ("it left out " + plain.field_list(missing) + "."
+                     if missing else "every piece of required information is filled in.")
+    st.markdown(md(
         "**Step 1: Intake agent** (code only, no AI)\n\n"
         "- Opened the Meko conversation that holds this decision's trace.\n"
-        "- Read the request and checked that every required field was filled in.\n"
-        f"- Result: {intake.get('status', 'not recorded')}. {intake.get('summary', '')}")
+        "- Read the request and checked that every piece of required information was there.\n"
+        f"- Result: the request was {intake.get('status', 'not recorded')}, and "
+        f"{intake_result}"))
 
     policy = steps.get(2, {})
     applies = policy.get("rules_that_apply") or []
-    overruled_text = (", ".join(o["rule"] if isinstance(o, dict) else str(o) for o in overruled)
-                      if overruled else "none")
-    st.markdown(
+    st.markdown(md(
         "**Step 2: Policy agent** (code plus an AI model)\n\n"
         f"- Searched the Meko knowledge base {len(record.get('retrieval', []))} times for the "
         "policy and reference data (budgets, vendor list, IT catalog).\n"
-        f"- Searched Meko memory for earlier requests; {len(record.get('memories', []))} "
-        "relevant one(s) found.\n"
-        f"- Code worked out the amounts, tier, budget and vendor status, and settled "
-        f"{len(by_code)} of the 12 rules: {', '.join(by_code) or 'none'}.\n"
+        "- Searched Meko's memory for earlier requests by the same person to the same vendor "
+        f"in the 7 days before. {memory_finding(record, requests)}\n"
+        f"- Code worked out the amounts, approval band, budget and vendor standing, and "
+        f"settled {len(by_code)} of the 12 rules: {rule_list(by_code, policy_rules)}.\n"
         f"- The AI model ({record.get('model', 'not recorded')}) checked all 12 rules. "
-        f"Its answer was used for the rules code cannot settle: {', '.join(by_model) or 'none'}.\n"
-        f"- Rules where code overruled the model: {overruled_text}.\n"
-        f"- Rules found to apply: {', '.join(applies) or 'none'}.\n"
-        f"- Model usage: {tokens.get('input', 'not recorded')} input and "
-        f"{tokens.get('output', 'not recorded')} output tokens.")
+        f"Its answer was used for the rules code cannot settle: "
+        f"{rule_list(by_model, policy_rules)}.\n"
+        f"- Rules where code overruled the model: {rule_list(overruled_rules, policy_rules)}.\n"
+        f"- Rules found to apply: {rule_list(applies, policy_rules)}.\n"
+        f"- Size of the AI model's work: it read {count(tokens.get('input'))} "
+        f"and wrote {count(tokens.get('output'))} tokens "
+        "(a token is a word or part of a word)."))
 
     approver = steps.get(3, {})
-    st.markdown(
+    st.markdown(md(
         "**Step 3: Approver agent** (code only, no AI)\n\n"
         "- Applied the policy's order: reject rules first, then escalate rules, "
         "otherwise approve.\n"
-        f"- Final decision: {approver.get('decision', 'not recorded')}; rules cited: "
-        f"{', '.join(approver.get('rules') or []) or 'none'}; reviewers: "
+        f"- Final decision: {approver.get('decision', 'not recorded')}. Rules cited: "
+        f"{rule_list(approver.get('rules') or [], policy_rules)}. Reviewers: "
         f"{', '.join(approver.get('reviewers') or []) or 'none'}.\n"
         "- Wrote the plain-language explanation from that final decision.\n"
-        "- Stored a memory of the outcome in Meko so later requests can find it.")
+        "- Stored a memory of the outcome in Meko so later requests can find it."))
 
 
-def show_meko_lookups(record, documents):
+def show_meko_lookups(record, requests, documents):
     facts = record["decision"]["computed_facts"]
     retrieval = record.get("retrieval") or []
     chunks = {c["id"]: c for c in record.get("chunks") or []}
@@ -305,29 +388,34 @@ def show_meko_lookups(record, documents):
                     "of what they found are available, in the technical details below.")
 
     st.markdown("**Memory search** (earlier decisions)")
-    st.markdown(f"Meko returned {record.get('memories_searched', 0)} stored memories. Code kept "
-                "only earlier requests by the same requester to the same vendor.")
-    memories = record.get("memories") or []
-    if memories:
-        for memory in memories:
-            st.markdown(f"- {memory}")
-    else:
-        st.markdown("- No earlier request by this requester to this vendor was found.")
-    earlier = facts.get("earlier_requests_same_requester_and_vendor_within_7_days") or []
+    st.markdown(md(f"Meko returned {record.get('memories_searched', 0)} stored memories. Code "
+                   "kept only earlier requests by the same requester to the same vendor in the "
+                   f"7 days before. {memory_finding(record, requests)}"))
+    earlier = earlier_found(record, requests)
     if earlier:
-        st.markdown("Earlier requests within 7 days, used for the split-purchase rule (E6):")
+        st.markdown("Earlier requests used for the possible split purchase rule (E6, which "
+                    "checks whether one purchase was split into smaller orders):")
         st.dataframe(
             [{"Request": e.get("request_id"), "Date": e.get("request_date"),
-              "Amount": money(e.get("amount_usd")), "Days before": e.get("days_before"),
-              "Memory ID": e.get("memory_id")} for e in earlier],
+              "Amount": money(e.get("amount_usd")), "Item": e.get("item") or "not recorded",
+              "Days before": e.get("days_before"), "Memory ID": e.get("memory_id")}
+             for e in earlier],
             hide_index=True, width="stretch")
         if "combined_amount_usd" in facts:
-            st.markdown(f"Combined amount: {money(facts['combined_amount_usd'])} "
-                        f"(tier {facts.get('combined_tier')}); highest tier of any single "
-                        f"request: {facts.get('highest_tier_of_any_single_request')}.")
+            combined, alone = facts.get("combined_tier"), facts.get("highest_tier_of_any_single_request")
+            st.markdown(md(
+                f"Combined amount: {money(facts['combined_amount_usd'])}, which puts it in "
+                f"{plain.tier_with_meaning(combined)}. The largest single request is in "
+                f"{plain.tier_with_meaning(alone)}."))
 
-    with st.expander("Technical details: searches and chunk IDs", expanded=False):
+    with st.expander("Technical details: searches, chunk IDs and the trace as recorded",
+                     expanded=False):
+        show_recorded_text(record, requests)
         if retrieval:
+            st.markdown("**Knowledge base searches, word for word as sent to Meko.** Where a "
+                        "search names rule IDs, the ones starting with R are the reject rules "
+                        "and the ones starting with E the escalate rules; the checklist of all "
+                        "12 rules names each one.")
             st.dataframe(
                 [{"Search": r["query"], "Chunk IDs": ", ".join(r.get("chunk_ids", []))}
                  for r in retrieval],
@@ -337,7 +425,7 @@ def show_meko_lookups(record, documents):
             sources.append(f"- Remaining budget read from chunk "
                            f"{facts['department_budget_source_chunk']}.")
         if facts.get("vendor_status_source_chunk"):
-            sources.append(f"- Vendor status read from chunk {facts['vendor_status_source_chunk']}.")
+            sources.append(f"- Vendor standing read from chunk {facts['vendor_status_source_chunk']}.")
         if sources:
             st.markdown("\n".join(sources))
         steps = {s["step"]: s for s in record["steps"]}
@@ -346,9 +434,36 @@ def show_meko_lookups(record, documents):
             for n in sorted(steps)))
 
 
-def show_checklist(record, policy_rules):
+def show_tier_key(text):
+    """Under text shown word for word: what its tier codes and field names mean."""
+    key = plain.tier_key(text) + plain.field_key(text)
+    if key:
+        st.markdown(md("Terms in the recorded text above: " + " ".join(key)))
+
+
+def show_recorded_text(record, requests):
+    """The saved explanation and evidence, word for word, when the page words them differently."""
+    decision = record["decision"]
+    saved = decision.get("explanation") or ""
+    if saved and saved != page_explanation(record, requests):
+        st.markdown("**Explanation as recorded in the trace** (word for word; the page above "
+                    "words it differently, from the same record)")
+        st.markdown(md("> " + saved))
+        show_tier_key(saved)
+    checks = {c["rule"]: c for c in decision["rule_checks"]}
+    evidence = [checks[r] for r in decision["rules"] if r in checks]
+    if evidence:
+        st.markdown("**Evidence for the deciding rules, as recorded in the trace** (word for word)")
+        text = "\n".join(f"- {plain.rule_label(c['rule'])}: {c['evidence']}" for c in evidence)
+        st.markdown(md(text))
+        show_tier_key(text)
+
+
+def show_checklist(record, requests, policy_rules):
     decision = record["decision"]
     checks = {c["rule"]: c for c in decision["rule_checks"]}
+    request, _ = request_of(record, requests)
+    earlier = earlier_found(record, requests)
     with st.expander("Checklist of all 12 rules", expanded=False):
         rows = []
         for rule in RULE_ORDER:
@@ -356,14 +471,16 @@ def show_checklist(record, policy_rules):
             rows.append({
                 "Rule": rule_name(rule, policy_rules),
                 "Applied": ("Yes" if check["applies"] else "No") if check else "Not checked",
+                "Why the rule exists": plain.GUARDS.get(rule, ""),
+                "What was found": plain.sentence(plain.rule_facts(
+                    rule, check, decision.get("computed_facts"), request, earlier)) if check else "",
                 "Settled by": ("Code" if check["decided_by"] == "code check" else "AI model")
                               if check else "",
-                "Evidence": check["evidence"] if check else "",
             })
         st.dataframe(rows, hide_index=True, width="stretch")
         not_checked = decision.get("rules_not_checked") or []
         if not_checked:
-            st.markdown("Rules the model did not check: " + ", ".join(not_checked))
+            st.markdown("Rules the model did not check: " + rule_list(not_checked, policy_rules))
 
 
 def main():
@@ -377,7 +494,7 @@ def main():
     if not records:
         st.error("No saved decisions found in the runs folder.")
         return
-    policy_rules, tiers = load_policy()
+    policy_rules, _ = load_policy()
     requests = load_requests()
     documents = load_documents()
 
@@ -387,12 +504,12 @@ def main():
         key="request_id")
     record = records[request_id]
 
-    show_decision(record)
-    show_request_summary(record, requests, tiers)
-    show_deciding_rules(record, policy_rules)
-    show_agent_steps(record)
-    show_meko_lookups(record, documents)
-    show_checklist(record, policy_rules)
+    show_decision(record, requests)
+    show_request_summary(record, requests)
+    show_deciding_rules(record, requests, policy_rules)
+    show_agent_steps(record, requests, policy_rules)
+    show_meko_lookups(record, requests, documents)
+    show_checklist(record, requests, policy_rules)
 
     st.subheader("Meko conversation ID")
     st.code(record["conversation_id"], language=None)
