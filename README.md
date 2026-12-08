@@ -1,44 +1,259 @@
 # procurement-audit
 
-An auditable multi-agent procurement approval system, built on the Meko context
-engine for ContextCon theme 07, "Show Your Work."
+**Demo video:** `[PLACEHOLDER: add the demo video link here before submission]`
 
-Three agents decide each purchase request, and every decision can be traced from
-input to outcome:
+## 1. What this is
 
-1. **Intake** reads the request and extracts its fields.
-2. **Policy** checks it against the procurement policy, vendor list, budgets, and
-   past decisions.
-3. **Approver** approves, rejects, or escalates, and records why.
+Three software agents decide purchase requests for Harbor Ridge Distribution, a
+fictional company, under a written procurement policy: each request is approved,
+rejected, or escalated to a named reviewer. Every decision is recorded step by step
+in a Meko conversation, which serves as its trace, and anyone can read a decision
+back in plain words on an "explain this decision" page or in an audit report
+generated from those traces. All 19 sample requests are decided, and the decisions,
+traces and report are in this repository.
 
-Status: early setup. The policy, sample data, and reference solver are in place.
-The agents are not built yet.
+It answers ContextCon theme **07, "Show Your Work"** (Best Auditability).
 
-## Contents
+## 2. See it without any keys
+
+No Meko or Anthropic key is needed for this section. Nothing here calls Meko or
+the AI model: the tests use a fake Meko and a fake model, and the page and report
+read the saved files.
+
+**Tested only with Python 3.14.7 on Windows 11, in Windows PowerShell.** The
+macOS and Linux commands are given for convenience and have not been tested.
+
+Windows PowerShell:
+
+```powershell
+git clone https://github.com/mwharden2008/procurement-audit.git
+cd procurement-audit
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m streamlit run explain.py
+```
+
+macOS or Linux (not tested):
+
+```bash
+git clone https://github.com/mwharden2008/procurement-audit.git
+cd procurement-audit
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest
+.venv/bin/python -m streamlit run explain.py
+```
+
+- **Tests:** run them with `python -m pytest` as shown, not plain `pytest`, so the
+  project folder is on Python's import path. Expected result: `134 passed`.
+- **Explain page:** Streamlit opens it at http://localhost:8501 (press Ctrl+C in
+  the terminal to stop it). Pick a request from the list.
+- **Audit report:** open [`reports/audit_report.md`](reports/audit_report.md). It
+  is generated from the Meko traces saved in `traces/`.
+- **Answer-key check:** `python tests/reference_solver.py` applies the policy in
+  plain Python and prints `19 of 19 match the answer key`.
+
+## 3. Explain one decision in two minutes: PR-014
+
+Open the explain page and choose **PR-014: ESCALATE**.
+
+1. **The decision and why, at the top.** "In plain words" reads: *"This request is
+   not rejected, but it must be reviewed by the Procurement Manager before it can
+   go ahead. Daniel Okafor ordered sixty high-visibility vests for $900.00 from the
+   same vendor 3 days earlier (PR-013, on November 9, 2026). Together the two orders
+   come to $1,750.00. Orders of $1,000 or more need a manager's sign-off, and each
+   order alone is under that, so this may be one purchase split in two. The earlier
+   order was found in Meko's memory."*
+2. **The request.** PR-014 is $850.00 for one hundred pairs of cut-resistant
+   gloves from Keystone Safety Gear, dated November 12, 2026. On its own it needs no
+   sign-off.
+3. **The rule.** "The rules that decided it" shows E6, possible split purchase: the
+   policy's wording, why the rule exists, the reviewer it names, and that code (not
+   the AI model) settled it.
+4. **Where the earlier order came from.** Under "What each of the three agents
+   did", step 2 says the Policy agent searched Meko's memory and found PR-013,
+   dated November 9, 2026, $900.00.
+5. **The trace itself.** The Meko conversation ID at the bottom
+   (`3c8609bf873b45c8b719c076203622a8`) is the full trace. The technical details
+   section quotes the explanation exactly as the Approver recorded it in that
+   trace, with a key to its codes.
+
+The same decision appears in [`reports/audit_report.md`](reports/audit_report.md),
+section 10, and its saved trace is [`traces/PR-014.json`](traces/PR-014.json).
+
+## 4. How Meko is used
+
+The Meko tools called, all through Meko's MCP server
+([`agents/meko_client.py`](agents/meko_client.py)):
+
+| Meko tool | Called by | What for |
+|---|---|---|
+| `conversation_create` | Intake agent | Opens one conversation per request: the decision's trace |
+| `conversation_add_message` | All three agents | Each agent records its own step, with `agent_role`, `step` and `request_id` in the metadata |
+| `knowledgebase_search` | Policy agent | Retrieves the policy and reference data (about 8 searches per request) |
+| `memory_search` | Policy agent | Finds earlier decisions, to check for split purchases |
+| `track_token_usage` | Policy agent | Records the AI model's token use against the Policy step |
+| `memory_add` | Approver agent | Stores a memory of each outcome, with structured metadata, for later requests |
+| `conversation_get` | `fetch_traces.py` | Reads each trace back, with its messages, for the audit report |
+
+- **Conversations as traces.** All three agents write to the same conversation,
+  so one Meko conversation ID shows who did what, in order.
+- **Knowledge base.** The datapack's knowledge base holds two files:
+  `policy/procurement_policy.md` and `data/reference_data.json`. Budgets and vendor
+  statuses are read from the text Meko returns, and the ID of the piece of text
+  each came from is kept. If the vendor list or IT catalog was only partly
+  retrieved, the request fails rather than being decided on partial data, and
+  `run_all.py` retries it.
+- **Memory.** Each decision is stored as a memory. The next request by the same
+  person to the same vendor finds it with `memory_search`; code then filters
+  memories by the metadata stored with them. This is how PR-014 found PR-013.
+- **Reading traces back.** `fetch_traces.py` calls `conversation_get` once per
+  decided request and saves the result in `traces/`, with the Meko account
+  identifier replaced by "[removed]". `audit_report.py` builds the report from
+  those files.
+
+## 5. How a decision is made
+
+| Step | Agent | Uses the AI model? | What it does |
+|---|---|---|---|
+| 1 | Intake | No | Opens the trace, reads the request, lists any blank required fields |
+| 2 | Policy | Yes | Retrieves policy and reference data, searches memory, works out the facts in code, asks the model to check all 12 rules, merges the answers |
+| 3 | Approver | No | Applies reject-before-escalate, names reviewers, writes the explanation, stores a memory |
+
+- **What code settles:** everything that is arithmetic or a lookup: the approval
+  band for the amount, the remaining department budget, the vendor's status, the
+  IT catalog, the manager sign-off and quote requirements, and the split-purchase
+  sums. There are 12 rules (R1 to R6 reject, E1 to E6 escalate); in every saved
+  decision, code settled 10 of them.
+- **What the AI model settles:** the two rules that need a judgement on the
+  wording: R6 (is the item gift cards, alcohol or for personal use?) and E5
+  (conflict of interest). The model is Claude Haiku 5.5, called through the
+  Anthropic API.
+- **Why:** language models are unreliable at arithmetic and at finding one value in
+  a long list, so those are done in code (see [`agents/facts.py`](agents/facts.py)).
+  The model still checks every rule. Where it disagrees with code, the code's
+  answer is used and the disagreement is saved in the record and the trace.
+- **The explanation is written in code** from the final decision and its facts
+  ([`agents/plain_language.py`](agents/plain_language.py)), so it cannot say
+  something different from the decision.
+
+## 6. Results
+
+| Live run | Date | Score against the answer key |
+|---|---|---|
+| Policy agent only, run 1 | On or before November 19, 2026 (exact date not recorded) | 16 of 19 |
+| Policy agent only, run 2 | On or before November 19, 2026 (exact date not recorded) | 15 of 19 |
+| Policy agent with code checks | November 21, 2026 (commit f9d1615) | 19 of 19 |
+| Three agents, first live run | November 21, 2026 | 18 of 19 (PR-005 approved; it should have been rejected under R2) |
+| Three agents, after the fix, `run_all.py --fresh` | November 21, 2026 | **19 of 19** |
+
+- The records in `runs/` and the traces in `traces/` are from the last run above.
+  It used 98,111 input and 14,885 output tokens, and code overruled the model on no
+  rule.
+- The audit report ([`reports/audit_report.md`](reports/audit_report.md)) shows,
+  from the traces: 6 approved, 7 rejected and 6 escalated; all four integrity checks
+  pass for 19 of 19 traces, with no exceptions; 19 of 19 match the answer key.
+- A later attempt to run the budget and IT-catalog safeguards live decided only
+  PR-001 (correctly) before the Meko free-tier search limit stopped it. Those
+  safeguards are tested offline only.
+
+## 7. Full setup for a live run
+
+You need a Meko account, an Anthropic API key, and Python (tested only with 3.14.7
+on Windows 11).
+
+1. **Meko account and datapack.** Sign up for Meko, create a datapack, and upload
+   two files to its knowledge base: `policy/procurement_policy.md` and
+   `data/reference_data.json`. Wait until both are indexed. Copy the datapack ID.
+   Do not upload `data/expected_decisions.json` (the answer key) or any other file.
+2. **Meko API key.** In Meko, open Settings, then API Keys, and create a key.
+3. **Anthropic API key.** Create one at platform.claude.com, under Keys.
+4. **The `.env` file.** Copy `.env.example` to `.env` and fill in the values.
+   `.env` is listed in `.gitignore`; never commit it.
+
+   ```
+   ANTHROPIC_API_KEY=your Anthropic key
+   MEKO_API_KEY=your Meko key
+   MEKO_DATAPACK_ID=your datapack ID
+   MODEL=claude-haiku-5-5
+   ```
+
+   `.env.example` holds the author's datapack ID; replace it with yours.
+5. **Install** as in section 2.
+6. **Run.** Windows PowerShell:
+
+   ```powershell
+   .\.venv\Scripts\python.exe run_one.py PR-004
+   .\.venv\Scripts\python.exe run_all.py
+   .\.venv\Scripts\python.exe run_all.py --fresh
+   .\.venv\Scripts\python.exe fetch_traces.py
+   .\.venv\Scripts\python.exe audit_report.py
+   ```
+
+   macOS or Linux (not tested):
+
+   ```bash
+   .venv/bin/python run_one.py PR-004
+   .venv/bin/python run_all.py
+   .venv/bin/python run_all.py --fresh
+   .venv/bin/python fetch_traces.py
+   .venv/bin/python audit_report.py
+   ```
+
+   - `run_one.py PR-004` decides one request and saves `runs/PR-004.json`.
+   - `run_all.py` decides all 19 in date order, skips any already decided, and
+     compares the results with the answer key. `--fresh` decides all 19 again.
+     Requests must run in date order, because later ones look for earlier ones in
+     Meko's memory.
+   - `fetch_traces.py` saves each decision's Meko trace to `traces/`; it skips
+     traces already saved. `audit_report.py` then rewrites the report.
+   - The explain page names knowledge-base files using `data/meko_documents.json`,
+     which holds the document IDs of the author's uploads. With your own datapack,
+     the page shows the document ID instead until you update that file.
+
+## 8. Known limits
+
+- **Meko free tier.** It allows 1,000 knowledge-base searches in total, for the
+  life of the account. A full run uses about 170 (about 9 per request). The
+  author's account reached the limit on November 21, 2026; a further live run
+  needs a paid Meko plan.
+- **Code overruling the model has been tested offline only.** In the live 19 of 19
+  run, code and the model agreed on every rule, so that path has never run live.
+- **Budgets do not decrease.** Each request is checked against the department's
+  remaining budget in `data/reference_data.json`. Approving a request does not
+  reduce that figure for later requests.
+- **Meko memory still holds earlier test runs,** including some wrong decisions.
+  The code keeps only the newest memory for each request ID, but the old memories
+  have not been cleared.
+- **Saved records hold older explanation wording.** The 19 records and traces were
+  made before the current plain-language wording. The explain page and the report
+  show the current wording and also quote the recorded explanation word for word.
+- **Not yet run live:** the budget and IT-catalog safeguards, and the saving of
+  chunk text and Intake fields in records. Both are covered by offline tests.
+
+## 9. Repository layout
 
 | Path | What it is |
 |---|---|
-| `policy/procurement_policy.md` | The approval policy (PROC-001) the agents follow |
-| `data/reference_data.json` | Department budgets, vendor list, pre-approved IT catalog |
-| `data/purchase_requests.json` | 19 sample purchase requests |
-| `data/expected_decisions.json` | Answer key for tests. Not given to the agents. |
-| `tests/reference_solver.py` | Applies the policy in plain Python and checks the answer key |
+| `policy/procurement_policy.md` | Policy PROC-001: reject rules R1 to R6, escalate rules E1 to E6, approval bands T1 to T4 |
+| `data/reference_data.json` | Department budgets, Approved Vendor List with statuses, Pre-Approved IT Catalog |
+| `data/purchase_requests.json` | The 19 sample requests, PR-001 to PR-019 |
+| `data/expected_decisions.json` | Answer key, for tests only. Never given to the agents or uploaded to Meko |
+| `data/meko_documents.json` | Meko document ID to file name, for the author's two uploads |
+| `agents/workflow.py` | Runs Intake, Policy and Approver for one request in one Meko conversation |
+| `agents/intake_agent.py`, `policy_agent.py`, `approver_agent.py` | The three agents |
+| `agents/facts.py` | Arithmetic and lookups done in code, and the code's verdict on each rule |
+| `agents/rules.py` | Merges code and model checks; applies reject-before-escalate |
+| `agents/plain_language.py` | The plain-language explanation, shared by the Approver, the page and the report |
+| `agents/meko_client.py` | Meko MCP client |
+| `run_one.py`, `run_all.py` | Live runs (need keys) |
+| `explain.py` | The "explain this decision" page |
+| `fetch_traces.py`, `audit_report.py` | Read traces back from Meko; write the audit report |
+| `runs/` | One decision record per request |
+| `traces/` | One Meko trace per request, as read back by `fetch_traces.py` |
+| `reports/audit_report.md` | The audit report |
+| `tests/` | Offline tests (134) and `reference_solver.py` |
 
-## Check the sample data
-
-Requires Python 3.9 or newer. From the repository root:
-
-```
-python tests/reference_solver.py
-```
-
-It prints one line per request and ends with `19 of 19 match the answer key`.
-
-## Sample data
-
-Harbor Ridge Distribution, its vendors, and its employees are fictional.
-
-## Secrets
-
-Keep the Meko API key in a `.env` file. `.env` is listed in `.gitignore` and must
-never be committed.
+**All data is fictional.** Harbor Ridge Distribution, its vendors, its employees
+and its purchase requests are invented sample data for the ContextCon hackathon.
