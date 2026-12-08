@@ -5,8 +5,8 @@ Generated on December 8, 2026 (UTC) from the decision traces stored in Meko. Har
 ## 1. What was audited and where the data came from
 
 - **Decisions audited:** 19 purchase requests, dated November 2, 2026 to November 16, 2026.
-- **Source:** one Meko conversation per request. Each conversation is the trace of one decision: the Intake, Policy and Approver agents each recorded their own step in it. The traces were read with Meko's conversation_get call (messages included) and saved in the traces folder.
-- **One change from what Meko returned:** in 19 of 19 traces the Meko account identifier (user_id) was replaced with "[removed]" before saving, so the account is not published. It plays no part in any decision or check; everything else is saved as Meko returned it.
+- **Source:** one Meko conversation per request. Each conversation is the trace of one decision: the Intake, Policy and Approver agents each recorded their own step in it. The traces were read with Meko's call for reading back a stored conversation, with all its messages, and saved in the traces folder.
+- **One change from what Meko returned:** in 19 of 19 traces the Meko account identifier was replaced with "[removed]" before saving, so the account is not published. It plays no part in any decision or check; everything else is saved as Meko returned it.
 - **Fetched from Meko on:** December 8, 2026 (UTC).
 - **Decisions were made on:** November 21, 2026 (UTC).
 - **Other sources:** none for the audit figures, except where a section says otherwise (the local-record check and the token counts).
@@ -118,7 +118,7 @@ Totals: 57 steps recorded, 205 knowledge base pieces retrieved (10.8 per decisio
 
 ## 8. AI model use (tokens)
 
-A token is a word or part of a word; model cost is charged per token. **Meko's conversation record does not include token counts** (they were sent to Meko with its token-tracking call, which conversation_get does not return), so these figures come from the local records in runs/, not from the traces.
+A token is a word or part of a word; model cost is charged per token. **Meko's conversation record does not include token counts** (they were sent to Meko with its token-tracking call, and reading back a conversation does not return them), so these figures come from the local records in runs/, not from the traces.
 
 | Tokens | Count |
 |---|---|
@@ -247,7 +247,7 @@ For each request: the reason in plain words, written from the facts in the trace
 
 > This request is not rejected, but it must be reviewed by the Compliance Officer before it can go ahead. The requester's spouse is a co-owner of Halcyon Print Studio, and the conflict of interest is declared (conflict_of_interest_declared: true).
 
-Key to the recorded text: conflict_of_interest_declared means whether the requester declared a personal or financial tie to the vendor.
+Key to the recorded text: "conflict_of_interest_declared" in the quote means whether the requester declared a personal or financial tie to the vendor.
 
 ### PR-014: Escalate
 
@@ -283,7 +283,7 @@ Key to the recorded text: T1 means orders under $1,000 need no extra sign-off. T
 
 > This request is rejected. The request is for twenty $25 gift cards, which is a prohibited item (category: gift_cards).
 
-Key to the recorded text: gift_cards means the category gift cards.
+Key to the recorded text: "gift_cards" in the quote means the category gift cards.
 
 ### PR-018: Reject
 

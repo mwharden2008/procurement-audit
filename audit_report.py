@@ -244,6 +244,16 @@ def plain_explanation(item, items_by_id):
                             decision.get("computed_facts"), item["fields"], None, items_by_id)
 
 
+def quoted_field_key(text):
+    """Key entries for field names in recorded text, each name kept in quotation marks
+    as a quote from the trace: "gift_cards" in the quote means the category gift cards."""
+    entries = []
+    for line in field_key(text):
+        name, _, meaning = line.partition(" means ")
+        entries.append(f'"{name}" in the quote means {meaning}')
+    return entries
+
+
 def quoted(text):
     """Text as a Markdown quote, unchanged: each line prefixed with "> "."""
     return ["> " + line for line in (text or "").split("\n")]
@@ -256,7 +266,7 @@ def explained(item, items_by_id):
              f"**In plain words:** {plain_explanation(item, items_by_id)}", ""]
     if recorded:
         lines += ["**As recorded in the trace** (word for word):", ""] + quoted(recorded) + [""]
-        key = tier_key(recorded) + field_key(recorded)
+        key = tier_key(recorded) + quoted_field_key(recorded)
         if key:
             lines += ["Key to the recorded text: " + " ".join(key), ""]
     else:
@@ -286,12 +296,12 @@ def build_report(traces, runs_dir=RUNS, expected_path=EXPECTED, generated_at=Non
                   if request_dates else "."))
     out.append("- **Source:** one Meko conversation per request. Each conversation is the trace "
                "of one decision: the Intake, Policy and Approver agents each recorded their own "
-               "step in it. The traces were read with Meko's conversation_get call (messages "
-               "included) and saved in the traces folder.")
+               "step in it. The traces were read with Meko's call for reading back a stored "
+               "conversation, with all its messages, and saved in the traces folder.")
     redacted = sum(1 for t in traces if (t.get("conversation") or {}).get("user_id") == "[removed]")
     if redacted:
         out.append(f"- **One change from what Meko returned:** in {redacted} of {n} traces the "
-                   "Meko account identifier (user_id) was replaced with \"[removed]\" before "
+                   "Meko account identifier was replaced with \"[removed]\" before "
                    "saving, so the account is not published. It plays no part in any decision "
                    "or check; everything else is saved as Meko returned it.")
     else:
@@ -423,7 +433,8 @@ def build_report(traces, runs_dir=RUNS, expected_path=EXPECTED, generated_at=Non
     out += ["## 8. AI model use (tokens)", "",
             "A token is a word or part of a word; model cost is charged per token. **Meko's "
             "conversation record does not include token counts** (they were sent to Meko "
-            "with its token-tracking call, which conversation_get does not return), so these "
+            "with its token-tracking call, and reading back a conversation does not return "
+            "them), so these "
             "figures come from the local records in runs/, not from the traces.", ""]
     token_rows, tin, tout, missing_tokens = [], 0, 0, []
     for i in items:

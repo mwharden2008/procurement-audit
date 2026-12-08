@@ -350,7 +350,7 @@ def test_report_says_when_the_account_id_was_removed(tmp_path):
     assert "the traces are saved unchanged" in section(report(tmp_path, [trace], [record]), 1)
     trace["conversation"]["user_id"] = "[removed]"
     text = section(report(tmp_path, [trace], [record]), 1)
-    assert "in 1 of 1 traces the Meko account identifier (user_id) was replaced with " \
+    assert "in 1 of 1 traces the Meko account identifier was replaced with " \
            "\"[removed]\"" in text
 
 
@@ -358,3 +358,48 @@ def test_saved_traces_hold_no_account_id():
     for path in sorted((audit_report.ROOT / "traces").glob("PR-*.json")):
         conversation = json.loads(path.read_text(encoding="utf-8"))["conversation"]
         assert conversation.get("user_id") in (None, "[removed]"), path.name
+
+
+FIELD_NAME_PATTERN = r"\b[a-z0-9]+(?:_[a-z0-9]+)+\b"
+
+
+def field_names_outside_quotes(text):
+    """Field-style names (with underscores) that are not part of text quoted from a trace.
+
+    Allowed: lines quoted from a trace ("> ..."), a name in quotation marks on a key
+    line, and file paths such as data/expected_decisions.json.
+    """
+    found = []
+    for line in text.splitlines():
+        if line.startswith("> "):
+            continue
+        for match in re.finditer(FIELD_NAME_PATTERN, line):
+            before, after = line[:match.start()], line[match.end():]
+            quoted_in_key = (line.startswith("Key to the recorded text:")
+                             and before.endswith('"') and after.startswith('" in the quote means'))
+            in_path = before.endswith("/") or after.startswith((".json", ".md", "/"))
+            if not (quoted_in_key or in_path):
+                found.append(match.group(0))
+    return found
+
+
+def test_field_names_appear_only_inside_text_quoted_from_a_trace(tmp_path):
+    record, trace = make_decision("PR-012", applies=("E5",))
+    recorded = ("The requester's spouse is a co-owner, and the conflict of interest is declared "
+                "(conflict_of_interest_declared: true; category: gift_cards).")
+    trace["conversation"]["messages"][2]["output"]["explanation"] = recorded
+    record["decision"]["explanation"] = recorded
+    trace["conversation"]["user_id"] = "[removed]"
+    text = report(tmp_path, [trace], [record])
+    assert "> " + recorded in text                          # quoted word for word
+    assert ('"conflict_of_interest_declared" in the quote means whether the requester '
+            "declared a personal or financial tie to the vendor.") in text
+    assert '"gift_cards" in the quote means the category gift cards.' in text
+    assert field_names_outside_quotes(text) == []
+
+
+def test_the_real_report_has_no_field_names_outside_quotes():
+    path = audit_report.REPORT
+    if not path.exists():
+        pytest.skip("run python audit_report.py first")
+    assert field_names_outside_quotes(path.read_text(encoding="utf-8")) == []
