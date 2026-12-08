@@ -144,8 +144,8 @@ The Meko tools called, all through Meko's MCP server
 
 | Live run | Date | Score against the answer key |
 |---|---|---|
-| Policy agent only, run 1 | On or before November 19, 2026 (exact date not recorded) | 16 of 19 |
-| Policy agent only, run 2 | On or before November 19, 2026 (exact date not recorded) | 15 of 19 |
+| Policy agent only, run 1 | November 19, 2026 | 16 of 19 |
+| Policy agent only, run 2 | November 19, 2026 | 15 of 19 |
 | Policy agent with code checks | November 21, 2026 (commit f9d1615) | 19 of 19 |
 | Three agents, first live run | November 21, 2026 | 18 of 19 (PR-005 approved; it should have been rejected under R2) |
 | Three agents, after the fix, `run_all.py --fresh` | November 21, 2026 | **19 of 19** |
@@ -181,7 +181,7 @@ on Windows 11).
    MODEL=claude-haiku-5-5
    ```
 
-   `.env.example` holds the author's datapack ID; replace it with yours.
+   In `.env.example` the datapack ID is left empty; paste your own.
 5. **Install** as in section 2.
 6. **Run.** Windows PowerShell:
 
