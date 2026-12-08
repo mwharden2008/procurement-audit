@@ -287,7 +287,15 @@ def build_report(traces, runs_dir=RUNS, expected_path=EXPECTED, generated_at=Non
     out.append("- **Source:** one Meko conversation per request. Each conversation is the trace "
                "of one decision: the Intake, Policy and Approver agents each recorded their own "
                "step in it. The traces were read with Meko's conversation_get call (messages "
-               "included) and saved unchanged in the traces folder.")
+               "included) and saved in the traces folder.")
+    redacted = sum(1 for t in traces if (t.get("conversation") or {}).get("user_id") == "[removed]")
+    if redacted:
+        out.append(f"- **One change from what Meko returned:** in {redacted} of {n} traces the "
+                   "Meko account identifier (user_id) was replaced with \"[removed]\" before "
+                   "saving, so the account is not published. It plays no part in any decision "
+                   "or check; everything else is saved as Meko returned it.")
+    else:
+        out.append("- **Changes from what Meko returned:** none; the traces are saved unchanged.")
     out.append(f"- **Fetched from Meko on:** {', '.join(fetched) or 'not recorded'} (UTC).")
     if decided:
         out.append(f"- **Decisions were made on:** {', '.join(sorted({date_of(d) for d in decided}))} (UTC).")

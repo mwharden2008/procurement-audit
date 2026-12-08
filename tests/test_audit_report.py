@@ -310,3 +310,51 @@ def test_fetch_calls_only_conversation_get():
     method = client[client.index("async def get_conversation"):]
     method = method[:method.index("async def", 10)]
     assert '"conversation_get"' in method and "include_messages=True" in method
+
+
+# ---------------------------------------------------------------- user_id removed
+
+
+class FakeConversationsWithAccount(FakeConversations):
+    async def get_conversation(self, conversation_id, limit=100):
+        found = await super().get_conversation(conversation_id, limit)
+        found["user_id"] = "account-1234"
+        found["messages"] = [{"message_id": "m1", "user_id": "account-1234", "input": "kept"}]
+        return found
+
+
+def test_fetch_replaces_user_id_at_every_depth(tmp_path):
+    runs, traces = runs_with(tmp_path, ["PR-001"]), tmp_path / "traces"
+    asyncio.run(fetch_traces.fetch_all(FakeConversationsWithAccount(), runs, traces))
+    text = (traces / "PR-001.json").read_text()
+    assert "account-1234" not in text
+    saved = json.loads(text)["conversation"]
+    assert saved["user_id"] == "[removed]"
+    assert saved["messages"][0] == {"message_id": "m1", "user_id": "[removed]", "input": "kept"}
+
+
+def test_traces_saved_earlier_are_cleaned_once(tmp_path):
+    traces = tmp_path / "traces"
+    traces.mkdir()
+    (traces / "PR-001.json").write_text(json.dumps({"conversation": {"user_id": "account-1234",
+                                                                    "id": "c"}}))
+    (traces / "PR-002.json").write_text(json.dumps({"conversation": {"user_id": None, "id": "d"}}))
+    assert fetch_traces.redact_saved(traces) == 1
+    assert json.loads((traces / "PR-001.json").read_text())["conversation"] == \
+        {"user_id": "[removed]", "id": "c"}
+    assert fetch_traces.redact_saved(traces) == 0              # nothing left to change
+
+
+def test_report_says_when_the_account_id_was_removed(tmp_path):
+    record, trace = make_decision()
+    assert "the traces are saved unchanged" in section(report(tmp_path, [trace], [record]), 1)
+    trace["conversation"]["user_id"] = "[removed]"
+    text = section(report(tmp_path, [trace], [record]), 1)
+    assert "in 1 of 1 traces the Meko account identifier (user_id) was replaced with " \
+           "\"[removed]\"" in text
+
+
+def test_saved_traces_hold_no_account_id():
+    for path in sorted((audit_report.ROOT / "traces").glob("PR-*.json")):
+        conversation = json.loads(path.read_text(encoding="utf-8"))["conversation"]
+        assert conversation.get("user_id") in (None, "[removed]"), path.name

@@ -44,9 +44,9 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `agents/facts.py` | Arithmetic and lookups done in code, vendor-list completeness, `code_checks` verdicts per rule |
 | `explain.py` | "Explain this decision" Streamlit page: `streamlit run explain.py`. Reads only runs/, the policy file and data/purchase_requests.json |
 | `tests/test_explain_page.py` | Offline tests of the page and the plain wording: all 19 requests, PR-014's explanation, no bare tier codes, rule IDs or field names (58 tests) |
-| `fetch_traces.py` | Saves each record's Meko trace (`conversation_get` with messages) to `traces/<request_id>.json`; skips saved ones; stops on a limit error. No search or model calls |
+| `fetch_traces.py` | Saves each record's Meko trace (`conversation_get` with messages) to `traces/<request_id>.json`; replaces `user_id` with "[removed]" before saving; skips saved ones; stops on a limit error. No search or model calls |
 | `audit_report.py` | Writes `reports/audit_report.md` from `traces/`. Token counts come from `runs/` (the trace has none); section 10 gives each decision in plain words and quotes the recorded explanation exactly; section 11 compares with the answer key, for testing only |
-| `tests/test_audit_report.py` | Offline tests of both scripts with faked traces (18 tests) |
+| `tests/test_audit_report.py` | Offline tests of both scripts with faked traces (22 tests) |
 | `run_one.py` | Decide one request: `python run_one.py PR-004` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all |
 | `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned); the current 19 predate that |

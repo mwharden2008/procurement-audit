@@ -4,6 +4,9 @@ For each record in runs/, call Meko's conversation_get once (with its
 messages) and save the answer to traces/<request_id>.json. A trace already
 saved is skipped, so the command can be run again after a stop.
 
+Meko's account identifier (user_id) is replaced with "[removed]" before
+saving; everything else is saved as Meko returned it.
+
 Only conversation_get is called: no knowledge base search, no model call.
 If Meko answers with a limit error, fetching stops and the count saved so far
 is printed.
@@ -29,6 +32,36 @@ class LimitReached(RuntimeError):
 def is_limit_error(error):
     text = str(error).lower()
     return "limit" in text or "429" in text or "quota" in text
+
+
+REDACTED_FIELDS = ("user_id",)
+REMOVED = "[removed]"
+
+
+def redact(value):
+    """A copy of Meko's answer with account identifiers (user_id) replaced by "[removed]".
+
+    Applies at any depth, so a user_id inside a message is removed too.
+    Everything else is kept unchanged.
+    """
+    if isinstance(value, dict):
+        return {k: (REMOVED if k in REDACTED_FIELDS and v is not None else redact(v))
+                for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    return value
+
+
+def redact_saved(traces_dir=TRACES):
+    """Apply `redact` to traces already saved. Returns how many files changed."""
+    changed = 0
+    for path in sorted(Path(traces_dir).glob("PR-*.json")):
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        cleaned = redact(saved)
+        if cleaned != saved:
+            path.write_text(json.dumps(cleaned, indent=2), encoding="utf-8")
+            changed += 1
+    return changed
 
 
 def records(runs_dir):
@@ -71,7 +104,7 @@ async def fetch_all(meko, runs_dir=RUNS, traces_dir=TRACES, now=None):
             "conversation_id": conversation_id,
             "fetched_at": fetched_at,
             "source": "Meko conversation_get, include_messages=true",
-            "conversation": conversation,
+            "conversation": redact(conversation),
         }, indent=2), encoding="utf-8")
         saved.append(request_id)
     return {"saved": saved, "skipped": skipped, "stopped": stopped}

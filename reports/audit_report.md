@@ -5,7 +5,8 @@ Generated on December 8, 2026 (UTC) from the decision traces stored in Meko. Har
 ## 1. What was audited and where the data came from
 
 - **Decisions audited:** 19 purchase requests, dated November 2, 2026 to November 16, 2026.
-- **Source:** one Meko conversation per request. Each conversation is the trace of one decision: the Intake, Policy and Approver agents each recorded their own step in it. The traces were read with Meko's conversation_get call (messages included) and saved unchanged in the traces folder.
+- **Source:** one Meko conversation per request. Each conversation is the trace of one decision: the Intake, Policy and Approver agents each recorded their own step in it. The traces were read with Meko's conversation_get call (messages included) and saved in the traces folder.
+- **One change from what Meko returned:** in 19 of 19 traces the Meko account identifier (user_id) was replaced with "[removed]" before saving, so the account is not published. It plays no part in any decision or check; everything else is saved as Meko returned it.
 - **Fetched from Meko on:** December 8, 2026 (UTC).
 - **Decisions were made on:** November 21, 2026 (UTC).
 - **Other sources:** none for the audit figures, except where a section says otherwise (the local-record check and the token counts).
