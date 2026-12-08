@@ -93,8 +93,8 @@ def test_clean_trace_passes_every_check_and_fills_every_section(tmp_path):
     integrity = section(text, 9)
     assert integrity.count("| 1 of 1 | Pass |") == 4
     assert "**Exceptions:** none." in integrity
-    assert "**1 of 1 decisions match the answer key**" in section(text, 10)
-    assert "Test verification only" in section(text, 10)
+    assert "**1 of 1 decisions match the answer key**" in section(text, 11)
+    assert "Test verification only" in section(text, 11)
 
 
 def test_every_overrule_is_listed(tmp_path):
@@ -169,12 +169,12 @@ def test_answer_key_differences_are_listed_in_the_test_section_only(tmp_path):
     key = [{"request_id": "PR-014", "decision": "APPROVE", "rules": []},
            {"request_id": "PR-099", "decision": "APPROVE", "rules": []}]
     text = report(tmp_path, [trace], [record], key)
-    tests = section(text, 10)
+    tests = section(text, 11)
     assert "**0 of 1 decisions match the answer key**" in tests
     assert ("- PR-014: expected APPROVE under none (no rule applied); the trace has ESCALATE "
             "under E6 (possible split purchase).") in tests
     assert "In the answer key but with no trace: PR-099." in tests
-    assert "answer key" not in text[:text.index("## 10.")].lower()
+    assert "answer key" not in text[:text.index("## 11.")].lower()
 
 
 def test_report_numbers_come_from_the_traces(tmp_path):
@@ -188,6 +188,51 @@ def test_report_numbers_come_from_the_traces(tmp_path):
     assert "| Read by the model (input) | 2,400 |" in text
     # Sorted by request date: PR-004 (November 4) before PR-014 (November 12).
     assert text.index("| PR-004 | November 4, 2026") < text.index("| PR-014 | November 12, 2026")
+
+
+OLD_STYLE = ("This request is not rejected, but it must be reviewed by the Procurement Manager "
+             "before it can go ahead. With PR-013, the combined amount is $1,750.00 (tier T2). "
+             "The highest tier of any single request is T1, so the combined tier is higher.")
+
+
+def test_each_explanation_is_quoted_exactly_as_recorded_in_the_trace(tmp_path):
+    record, trace = make_decision()
+    trace["conversation"]["messages"][2]["output"]["explanation"] = OLD_STYLE
+    record["decision"]["explanation"] = OLD_STYLE
+    text = section(report(tmp_path, [trace], [record]), 10)
+    assert "**As recorded in the trace** (word for word):\n\n> " + OLD_STYLE + "\n" in text
+    # Its tier codes are explained by the plain-language key.
+    assert ("Key to the recorded text: T1 means orders under $1,000 need no extra sign-off. "
+            "T2 means orders of $1,000 to $9,999.99 need a manager's sign-off.") in text
+
+
+def test_plain_words_come_from_plain_language_and_the_traces(tmp_path):
+    """The earlier order's item is read from its own trace, not made up."""
+    from agents.plain_language import explain_decision
+
+    earlier, earlier_trace = make_decision("PR-013", applies=(), tier="T1")
+    record, trace = make_decision()
+    text = section(report(tmp_path, [trace, earlier_trace], [record, earlier]), 10)
+    assert ("Daniel Okafor ordered sixty high-visibility vests for $900.00 from the same "
+            "vendor 3 days earlier (PR-013, on November 9, 2026).") in text
+    decision = trace["conversation"]["messages"][2]["output"]
+    expected = explain_decision(decision["decision"], decision["rules"], decision["reviewers"],
+                                {c["rule"]: c for c in decision["rule_checks"]},
+                                decision["computed_facts"],
+                                trace["conversation"]["messages"][0]["output"]["fields"], None,
+                                {"PR-013": "Sixty high-visibility vests"})
+    assert f"**In plain words:** {expected}" in text
+
+    # Without PR-013's trace the item is unknown, and the report does not invent one.
+    alone = section(report(tmp_path, [trace], [record]), 10)
+    assert "ordered goods for $900.00" in alone and "vests" not in alone
+
+
+def test_a_trace_without_an_explanation_says_so(tmp_path):
+    record, trace = make_decision()
+    del trace["conversation"]["messages"][2]["output"]["explanation"]
+    text = section(report(tmp_path, [trace], [record]), 10)
+    assert "**As recorded in the trace:** the trace holds no explanation." in text
 
 
 def test_report_uses_no_bare_rule_ids(tmp_path):

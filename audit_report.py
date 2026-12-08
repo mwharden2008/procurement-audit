@@ -21,7 +21,8 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agents.plain_language import RULE_TITLES, long_date, rule_label
+from agents.plain_language import (explain_decision, field_key, long_date, rule_label,
+                                   tier_key)
 
 ROOT = Path(__file__).resolve().parent
 TRACES = ROOT / "traces"
@@ -230,6 +231,39 @@ INTEGRITY = [
 # ---------------------------------------------------------------- the report
 
 
+def plain_explanation(item, items_by_id):
+    """The decision in plain words, from the trace, by the same code as the explain page.
+
+    Earlier requests named under the split-purchase rule take their item from
+    their own trace (`items_by_id`), so every fact comes from the trace data.
+    """
+    decision = item["decision"]
+    checks = {c.get("rule"): c for c in decision.get("rule_checks") or []}
+    return explain_decision(decision.get("decision"), decision.get("rules") or [],
+                            decision.get("reviewers") or [], checks,
+                            decision.get("computed_facts"), item["fields"], None, items_by_id)
+
+
+def quoted(text):
+    """Text as a Markdown quote, unchanged: each line prefixed with "> "."""
+    return ["> " + line for line in (text or "").split("\n")]
+
+
+def explained(item, items_by_id):
+    decision = item["decision"]
+    recorded = decision.get("explanation")
+    lines = [f"### {item['request_id']}: {(decision.get('decision') or 'not recorded').title()}", "",
+             f"**In plain words:** {plain_explanation(item, items_by_id)}", ""]
+    if recorded:
+        lines += ["**As recorded in the trace** (word for word):", ""] + quoted(recorded) + [""]
+        key = tier_key(recorded) + field_key(recorded)
+        if key:
+            lines += ["Key to the recorded text: " + " ".join(key), ""]
+    else:
+        lines += ["**As recorded in the trace:** the trace holds no explanation.", ""]
+    return lines
+
+
 def build_report(traces, runs_dir=RUNS, expected_path=EXPECTED, generated_at=None):
     items = sorted((parse(t) for t in traces),
                    key=lambda i: (str(i["fields"].get("request_date") or ""), i["request_id"]))
@@ -424,8 +458,18 @@ def build_report(traces, runs_dir=RUNS, expected_path=EXPECTED, generated_at=Non
         out.append(f"- {rid} ({title.lower()}): {problem}.")
     out.append("")
 
-    # 10. Test verification
-    out += ["## 10. Test verification only: comparison with the answer key", "",
+    # 10. Each decision explained
+    out += ["## 10. Each decision explained", "",
+            "For each request: the reason in plain words, written from the facts in the "
+            "trace, and then the explanation exactly as the Approver agent recorded it in "
+            "the trace. Where the recorded text uses a code or a field name, a key below it "
+            "says what it means.", ""]
+    items_by_id = {i["request_id"]: i["fields"].get("item") for i in items}
+    for i in items:
+        out += explained(i, items_by_id)
+
+    # 11. Test verification
+    out += ["## 11. Test verification only: comparison with the answer key", "",
             "This section is for testing the system, not part of the audit evidence. It "
             "compares each decision in the traces with data/expected_decisions.json, an answer "
             "key written by hand and never shown to the agents.", ""]

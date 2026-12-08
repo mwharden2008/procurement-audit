@@ -138,7 +138,169 @@ Model named in the traces: claude-haiku-5-5. Average per decision: 5,947 tokens.
 
 **Exceptions:** none.
 
-## 10. Test verification only: comparison with the answer key
+## 10. Each decision explained
+
+For each request: the reason in plain words, written from the facts in the trace, and then the explanation exactly as the Approver agent recorded it in the trace. Where the recorded text uses a code or a field name, a key below it says what it means.
+
+### PR-001: Approve
+
+**In plain words:** This request is approved. It meets every rule in the procurement policy. Summit Office Supply is on the company's Approved Vendor List, marked approved. This order, for $420.00, fits within the $12,000.00 the HR department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order is under that.
+
+**As recorded in the trace** (word for word):
+
+> This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $420.00 is within the department's remaining budget of $12,000.00. $420.00 is under $1,000, so no manager sign-off is needed.
+
+### PR-002: Approve
+
+**In plain words:** This request is approved. It meets every rule in the procurement policy. Ironclad Pallet & Rack is on the company's Approved Vendor List, marked approved. This order, for $7,800.00, fits within the $45,000.00 the Warehouse department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order has one recorded (Elena Voss).
+
+**As recorded in the trace** (word for word):
+
+> This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $7,800.00 is within the department's remaining budget of $45,000.00. $7,800.00 is $1,000 or more and a manager sign-off is recorded.
+
+### PR-003: Approve
+
+**In plain words:** This request is approved. It meets every rule in the procurement policy. Corvid Systems is on the company's Approved Vendor List, marked approved. This order, for $5,600.00, fits within the $80,000.00 the IT department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order has one recorded (Hannah Cho).
+
+**As recorded in the trace** (word for word):
+
+> This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $5,600.00 is within the department's remaining budget of $80,000.00. $5,600.00 is $1,000 or more and a manager sign-off is recorded.
+
+### PR-004: Reject
+
+**In plain words:** This request is rejected. Apex Forklift Leasing is suspended on the company's Approved Vendor List. The company buys only from vendors it has checked and approved, and never from a suspended one.
+
+**As recorded in the trace** (word for word):
+
+> This request is rejected. The vendor's status on the Approved Vendor List is 'suspended'.
+
+### PR-005: Reject
+
+**In plain words:** This request is rejected. Quickship Depot is not on the company's Approved Vendor List. The whole list (10 vendors) was checked. The company buys only from vendors it has checked and approved, and never from a suspended one.
+
+**As recorded in the trace** (word for word):
+
+> This request is rejected. The vendor is not on the Approved Vendor List. The whole list (10 vendors) was retrieved and does not include it.
+
+### PR-006: Reject
+
+**In plain words:** This request is rejected. Orders of $10,000 or more need three competitive quotes, or a statement that only one supplier can provide the item. This order, for $14,500.00, has only 1 quote attached and no such statement. Comparing quotes on large orders makes sure the company does not overpay.
+
+**As recorded in the trace** (word for word):
+
+> This request is rejected. $14,500.00 is $10,000 or more with 1 quote(s) attached and no sole-source justification.
+
+### PR-007: Approve
+
+**In plain words:** This request is approved. It meets every rule in the procurement policy. Redfern Packaging is on the company's Approved Vendor List, marked approved. This order, for $22,000.00, fits within the $120,000.00 the Operations department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order has one recorded (Victor Lam). Orders of $10,000 or more need three competitive quotes, and this order has 3 quotes attached. Aisha Grant ordered a bulk order of corrugated shipping boxes for $14,500.00 from the same vendor 1 day earlier (PR-006, on November 5, 2026). Together the two orders come to $36,500.00. That total needs no more sign-off or quotes than the largest order alone, so this is not treated as a split purchase. The earlier order was found in Meko's memory.
+
+**As recorded in the trace** (word for word):
+
+> This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $22,000.00 is within the department's remaining budget of $120,000.00. $22,000.00 is $1,000 or more and a manager sign-off is recorded.
+
+### PR-008: Escalate
+
+**In plain words:** This request is not rejected, but it must be reviewed by the Finance Director before it can go ahead. Orders of $50,000 or more need a Finance Director review, and this order, for $64,000.00, is that large. The largest orders carry enough risk that a senior finance officer must check them.
+
+**As recorded in the trace** (word for word):
+
+> This request is not rejected, but it must be reviewed by the Finance Director before it can go ahead. $64,000.00 is $50,000 or more.
+
+### PR-009: Escalate
+
+**In plain words:** This request is not rejected, but it must be reviewed by the Procurement Manager before it can go ahead. Brightline Janitorial is on probation on the Approved Vendor List because of recent problems, and orders over $2,500 from a vendor on probation must be reviewed. This order, for $3,900.00, is over that. A vendor on probation has had recent problems, so its larger orders are checked before the company commits.
+
+**As recorded in the trace** (word for word):
+
+> This request is not rejected, but it must be reviewed by the Procurement Manager before it can go ahead. The vendor's status is 'probation' and $3,900.00 is more than $2,500.
+
+### PR-010: Approve
+
+**In plain words:** This request is approved. It meets every rule in the procurement policy. This order, for $640.00, fits within the $30,000.00 the Facilities department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order is under that. Brightline Janitorial is on probation on the Approved Vendor List because of recent problems, and orders over $2,500 from a vendor on probation must be reviewed. This order is not. Lena Fischer ordered a deep-clean contract for the main warehouse floor for $3,900.00 from the same vendor earlier the same day (PR-009, on November 9, 2026). Together the two orders come to $4,540.00. That total needs no more sign-off or quotes than the largest order alone, so this is not treated as a split purchase. The earlier order was found in Meko's memory.
+
+**As recorded in the trace** (word for word):
+
+> This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'probation'. $640.00 is within the department's remaining budget of $30,000.00. $640.00 is under $1,000, so no manager sign-off is needed.
+
+### PR-013: Approve
+
+**In plain words:** This request is approved. It meets every rule in the procurement policy. Keystone Safety Gear is on the company's Approved Vendor List, marked approved. This order, for $900.00, fits within the $45,000.00 the Warehouse department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order is under that.
+
+**As recorded in the trace** (word for word):
+
+> This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $900.00 is within the department's remaining budget of $45,000.00. $900.00 is under $1,000, so no manager sign-off is needed.
+
+### PR-011: Escalate
+
+**In plain words:** This request is not rejected, but it must be reviewed by the IT Security team before it can go ahead. The request, for one GPU workstation for route-optimization modeling, is for IT hardware or software that is not on the company's Pre-Approved IT Catalog. Computers and software that are not on the pre-approved list could put company systems or data at risk, so IT Security checks them first.
+
+**As recorded in the trace** (word for word):
+
+> This request is not rejected, but it must be reviewed by the IT Security team before it can go ahead. The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.
+
+### PR-012: Escalate
+
+**In plain words:** This request is not rejected, but it must be reviewed by the Compliance Officer before it can go ahead. Naomi Clarke declared a personal or financial relationship with Halcyon Print Studio. The note on the request says: The requester's spouse is a co-owner of Halcyon Print Studio. An employee with a personal or financial tie to a vendor may not choose fairly, so someone independent checks the purchase.
+
+**As recorded in the trace** (word for word):
+
+> This request is not rejected, but it must be reviewed by the Compliance Officer before it can go ahead. The requester's spouse is a co-owner of Halcyon Print Studio, and the conflict of interest is declared (conflict_of_interest_declared: true).
+
+Key to the recorded text: conflict_of_interest_declared means whether the requester declared a personal or financial tie to the vendor.
+
+### PR-014: Escalate
+
+**In plain words:** This request is not rejected, but it must be reviewed by the Procurement Manager before it can go ahead. Daniel Okafor ordered sixty high-visibility vests for $900.00 from the same vendor 3 days earlier (PR-013, on November 9, 2026). Together the two orders come to $1,750.00. Orders of $1,000 or more need a manager's sign-off, and each order alone is under that, so this may be one purchase split in two. The earlier order was found in Meko's memory.
+
+**As recorded in the trace** (word for word):
+
+> This request is not rejected, but it must be reviewed by the Procurement Manager before it can go ahead. With PR-013, the combined amount is $1,750.00 (tier T2). The highest tier of any single request is T1, so the combined tier is higher.
+
+Key to the recorded text: T1 means orders under $1,000 need no extra sign-off. T2 means orders of $1,000 to $9,999.99 need a manager's sign-off.
+
+### PR-015: Reject
+
+**In plain words:** This request is rejected. This order, for $13,200.00, is more than the $12,000.00 the HR department has left in its budget this quarter. A department may not spend more than it has left in its budget for the quarter.
+
+**As recorded in the trace** (word for word):
+
+> This request is rejected. $13,200.00 is more than the department's remaining budget of $12,000.00.
+
+### PR-016: Escalate
+
+**In plain words:** This request is not rejected, but it must be reviewed by the IT Security team and the Procurement Manager before it can go ahead. Orders of $10,000 or more normally need three competitive quotes. Instead, this order, for $11,400.00, has a statement attached that only one supplier can provide the item (a sole-source justification). Skipping the usual three quotes is allowed only when just one supplier can provide the item, and someone must confirm that is true. The request, for a Lanternsoft Insight analytics platform, annual license, is for IT hardware or software that is not on the company's Pre-Approved IT Catalog. Computers and software that are not on the pre-approved list could put company systems or data at risk, so IT Security checks them first.
+
+**As recorded in the trace** (word for word):
+
+> This request is not rejected, but it must be reviewed by the IT Security team and the Procurement Manager before it can go ahead. $11,400.00 is $10,000 or more and a sole-source justification is attached. The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.
+
+### PR-017: Reject
+
+**In plain words:** This request is rejected. The AI model read the request and judged that the request, for twenty $25 gift cards for staff recognition, is for gift cards, alcohol or items for personal use. Company money may not be spent on gift cards, alcohol or items for personal use.
+
+**As recorded in the trace** (word for word):
+
+> This request is rejected. The request is for twenty $25 gift cards, which is a prohibited item (category: gift_cards).
+
+Key to the recorded text: gift_cards means the category gift cards.
+
+### PR-018: Reject
+
+**In plain words:** This request is rejected. Orders of $1,000 or more need a manager's sign-off, and this order, for $1,600.00, has none recorded. A manager must know about and agree to larger spending.
+
+**As recorded in the trace** (word for word):
+
+> This request is rejected. $1,600.00 is $1,000 or more and a manager sign-off is not recorded.
+
+### PR-019: Reject
+
+**In plain words:** This request is rejected. The request leaves out the business reason for the purchase. A request must give every piece of required information so that it can be checked.
+
+**As recorded in the trace** (word for word):
+
+> This request is rejected. Missing required fields: justification.
+
+## 11. Test verification only: comparison with the answer key
 
 This section is for testing the system, not part of the audit evidence. It compares each decision in the traces with data/expected_decisions.json, an answer key written by hand and never shown to the agents.
 
