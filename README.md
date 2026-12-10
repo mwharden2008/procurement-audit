@@ -46,7 +46,7 @@ python3 -m venv .venv
 ```
 
 - **Tests:** run them with `python -m pytest` as shown, not plain `pytest`, so the
-  project folder is on Python's import path. Expected result: `148 passed`.
+  project folder is on Python's import path. Expected result: `155 passed`.
 - **Explain page:** Streamlit prints a "Local URL" in the terminal. Open it in a
   browser: usually http://localhost:8501, or the next port up, such as 8502, if 8501
   is in use. Pick a request from the list, and press Ctrl+C in the terminal to stop
@@ -195,7 +195,21 @@ on Windows 11).
 
    In `.env.example` the datapack ID is left empty; paste your own.
 5. **Install** as in section 2.
-6. **Run.** Windows PowerShell:
+6. **Check the keys** before a live run:
+
+   ```powershell
+   .\.venv\Scripts\python.exe check_keys.py
+   ```
+
+   (macOS or Linux: `.venv/bin/python check_keys.py`.) It makes one cheap call
+   to each service and prints one line each, for example `Meko:  OK` and
+   `Model: OK (claude-haiku-5-5)`, or `FAILED` with the type of error. For Meko
+   it lists at most one conversation in your datapack and checks that Meko
+   answers for that datapack; this is not a knowledge search, so it does not
+   count toward the free-tier search limit, and it writes nothing. For the
+   model it sends the smallest possible request (one token out) to the model
+   named in `MODEL`. It never prints a key or any part of one.
+7. **Run.** Windows PowerShell:
 
    ```powershell
    .\.venv\Scripts\python.exe run_one.py PR-004
@@ -283,13 +297,14 @@ on Windows 11).
 | `agents/rules.py` | Merges code and model checks; applies reject-before-escalate |
 | `agents/plain_language.py` | The plain-language explanation, shared by the Approver, the page and the report |
 | `agents/meko_client.py` | Meko MCP client |
+| `check_keys.py` | Checks both keys with one cheap call to each service |
 | `run_one.py`, `run_all.py` | Live runs (need keys) |
 | `explain.py` | The "explain this decision" page |
 | `fetch_traces.py`, `audit_report.py` | Read traces back from Meko; write the audit report |
 | `runs/` | One decision record per request |
 | `traces/` | One Meko trace per request, as read back by `fetch_traces.py` |
 | `reports/audit_report.md` | The audit report |
-| `tests/` | Offline tests (148) and `reference_solver.py` |
+| `tests/` | Offline tests (155) and `reference_solver.py` |
 
 **All data is fictional.** Harbor Ridge Distribution, its vendors, its employees
 and its purchase requests are invented sample data for the ContextCon hackathon.

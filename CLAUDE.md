@@ -48,6 +48,8 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `fetch_traces.py` | Saves each record's Meko trace (`conversation_get` with messages) to `traces/<request_id>.json`; replaces `user_id` with "[removed]" before saving; skips saved ones; stops on a limit error. No search or model calls |
 | `audit_report.py` | Writes `reports/audit_report.md` from `traces/`. Token counts come from `runs/` (the trace has none); section 10 gives each decision in plain words and quotes the recorded explanation exactly; section 11 compares with the answer key, for testing only |
 | `tests/test_audit_report.py` | Offline tests of both scripts with faked traces (24 tests) |
+| `check_keys.py` | One cheap call to each service, prints OK or FAILED (error type only, never a key). Meko: `conversation_list` limit 1 (`datapack_describe` needs a `conversation_id`), not a search, writes nothing. Model: `max_tokens=1` |
+| `tests/test_check_keys.py` | Offline tests of `check_keys.py`, both services faked (7 tests) |
 | `run_one.py` | Decide one request: `python run_one.py PR-004 [--knowledge per-run/per-request]` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all; `--knowledge per-run` (default) or `per-request`; prints the knowledge searches made |
 | `tests/test_knowledge_modes.py` | Offline tests of both knowledge modes, including the search count for the 19 requests (9 against 155) (14 tests) |
@@ -172,6 +174,8 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
   IT catalog (if not, the run stops before any decision; adjust `RUN_QUERIES`).
 - In per-run mode every request's prompt holds all the run's chunks, so tokens
   per request may rise a little.
+- `check_keys.py` added and run once on December 10, 2026: Meko OK, Model OK
+  (claude-haiku-5-5). Offline tests 155 of 155.
 
 ## What is left to build
 

@@ -54,6 +54,15 @@ class Meko:
         )
         return data["id"]
 
+    async def check_access(self):
+        """List at most one conversation in the datapack: a cheap read that is not a
+        knowledge search and writes nothing. (datapack_describe would need a
+        conversation_id, and opening a conversation just to check the key would
+        leave one behind.) Returns the datapack ID Meko reports."""
+        data = await self.call("conversation_list", datapack_id=self.datapack_id,
+                               agent_id=self.agent_id, limit=1)
+        return data.get("datapack_id") if isinstance(data, dict) else None
+
     async def search_knowledge(self, conversation_id, query, limit=4):
         self.knowledge_searches += 1
         data = await self.call(
