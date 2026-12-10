@@ -17,6 +17,11 @@ Records written since November 28, 2026 also hold the fields the Intake agent
 extracted ("request") and the text of every chunk Meko returned ("chunks").
 The page uses those when a record has them; for older records it reads the
 request from data/purchase_requests.json and shows chunk IDs only.
+
+Records written since December 10, 2026 also say how the policy and reference
+data were retrieved ("knowledge_mode"): once for the whole run, in a separate
+Meko conversation, or for the request alone. Older records were all made the
+second way.
 """
 
 import json
@@ -167,6 +172,12 @@ def request_of(record, requests):
     if record.get("request") is not None:
         return record["request"], "the fields the Intake agent extracted, saved in the record"
     return requests.get(record["request_id"]), "the sample requests file, data/purchase_requests.json"
+
+
+def knowledge_words(record):
+    """Where this record's policy and reference data came from, in plain words."""
+    return plain.knowledge_source(record.get("knowledge_mode"), len(record.get("retrieval") or []),
+                                  record.get("knowledge_conversation_id"))
 
 
 def earlier_items(requests):
@@ -333,8 +344,8 @@ def show_agent_steps(record, requests, policy_rules):
     applies = policy.get("rules_that_apply") or []
     st.markdown(md(
         "**Step 2: Policy agent** (code plus an AI model)\n\n"
-        f"- Searched the Meko knowledge base {len(record.get('retrieval', []))} times for the "
-        "policy and reference data (budgets, vendor list, IT catalog).\n"
+        "- Used the policy and reference data (budgets, vendor list, IT catalog) from the "
+        f"Meko knowledge base. {knowledge_words(record)}\n"
         "- Searched Meko's memory for earlier requests by the same person to the same vendor "
         f"in the 7 days before. {memory_finding(record, requests)}\n"
         f"- Code worked out the amounts, approval band, budget and vendor standing, and "
@@ -367,11 +378,15 @@ def show_meko_lookups(record, requests, documents):
     st.subheader("What was looked up in Meko")
 
     st.markdown("**Knowledge base searches** (policy and reference data)")
+    st.markdown(md(f"**How it was retrieved:** "
+                   f"{plain.knowledge_mode_name(record.get('knowledge_mode')).capitalize()}. "
+                   f"{knowledge_words(record)}"))
     if not retrieval:
         st.markdown("No knowledge base searches are recorded.")
     elif chunks:
-        st.markdown(f"The Policy agent made {len(retrieval)} searches. Open one to read the "
-                    "text Meko returned and the document it came from.")
+        st.markdown(f"These are the {len(retrieval)} searches. Open one to read the "
+                    "text Meko returned and the document it came from. All of it was given "
+                    "to the Policy agent for this request.")
         for search in retrieval:
             found = [chunks[i] for i in search.get("chunk_ids", []) if i in chunks]
             sources = sorted({documents.get(c.get("document_id")) or c.get("document_id")
@@ -383,7 +398,7 @@ def show_meko_lookups(record, requests, documents):
                     st.code(chunk.get("text") or "(no text returned)", language=None,
                             wrap_lines=True)
     else:
-        st.markdown(f"The Policy agent made {len(retrieval)} searches. This record was saved "
+        st.markdown(f"These are the {len(retrieval)} searches. This record was saved "
                     "before the text Meko returned was kept, so only the searches and the IDs "
                     "of what they found are available, in the technical details below.")
 
@@ -514,6 +529,12 @@ def main():
     st.subheader("Meko conversation ID")
     st.code(record["conversation_id"], language=None)
     st.caption("The full trace of this decision is the Meko conversation with this ID.")
+    if record.get("knowledge_mode") == "per-run":
+        st.markdown("**Meko conversation where the policy and reference data were retrieved "
+                    "for the whole run**")
+        st.code(record.get("knowledge_conversation_id") or "not recorded", language=None)
+        st.caption("The text of every piece used is also saved in this decision's own trace, "
+                   "in the Policy agent's step.")
 
 
 main()

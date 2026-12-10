@@ -21,8 +21,8 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agents.plain_language import (explain_decision, field_key, long_date, rule_label,
-                                   tier_key)
+from agents.plain_language import (explain_decision, field_key, knowledge_mode_name,
+                                   long_date, rule_label, tier_key)
 
 ROOT = Path(__file__).resolve().parent
 TRACES = ROOT / "traces"
@@ -404,10 +404,10 @@ def build_report(traces, runs_dir=RUNS, expected_path=EXPECTED, generated_at=Non
     # 7. Meko use
     out += ["## 7. Meko use per decision", "",
             "Pieces of the knowledge base are the parts of the policy and reference data "
-            "(budgets, vendor list, IT catalog) that Meko returned to the Policy agent. "
+            "(budgets, vendor list, IT catalog) that Meko returned and the Policy agent used. "
             "Memories are Meko's stored notes of earlier decisions; the Policy agent searched "
             "them for earlier orders by the same person to the same vendor.", ""]
-    rows, totals = [], Counter()
+    rows, totals, modes, run_conversations = [], Counter(), Counter(), {}
     for i in items:
         meta = i["policy"].get("metadata") or {}
         pieces = len(meta.get("knowledge_chunk_ids") or [])
@@ -417,15 +417,38 @@ def build_report(traces, runs_dir=RUNS, expected_path=EXPECTED, generated_at=Non
                        "searched": searched or 0, "used": len(used_ids)})
         earlier = [e.get("request_id") for e in (i["decision"].get("computed_facts") or {})
                    .get("earlier_requests_same_requester_and_vendor_within_7_days") or []]
-        rows.append([i["request_id"], len(i["steps"]), pieces,
+        knowledge = i["policy_out"].get("knowledge") or {}
+        texts = knowledge.get("chunks") or []
+        text_kept = ("yes, all" if texts and all(c.get("text") for c in texts)
+                     and {c.get("id") for c in texts} >= set(meta.get("knowledge_chunk_ids") or [])
+                     else "partly" if texts else "no")
+        mode = meta.get("knowledge_mode")
+        modes[mode or "per-request"] += 1
+        if mode == "per-run" and meta.get("knowledge_conversation_id"):
+            run_conversations.setdefault(meta["knowledge_conversation_id"], []).append(i["request_id"])
+        rows.append([i["request_id"], len(i["steps"]), knowledge_mode_name(mode).capitalize(),
+                     pieces, text_kept,
                      searched if searched is not None else "not recorded", len(used_ids),
                      ", ".join(earlier) or "none"])
-    out += table(["Request", "Steps recorded", "Knowledge base pieces retrieved",
+    out += table(["Request", "Steps recorded", "Policy and reference data",
+                  "Knowledge base pieces used", "Text of each piece in the trace",
                   "Memories returned by the search", "Memories used", "Earlier request found"], rows)
+    out.append("")
+    out.append("**How the policy and reference data were retrieved.** "
+               f"Retrieved for the request alone, in its own Meko conversation: "
+               f"{modes['per-request']} of {n}. Retrieved once for a whole run, in a separate "
+               f"Meko conversation, and shared by every request in that run: "
+               f"{modes['per-run']} of {n}. Either way the memory search was made for each "
+               "request on its own. Traces saved before December 10, 2026 do not name the way "
+               "of retrieving; every one of them was made for the request alone and is counted "
+               "so here.")
+    for conversation_id, ids in sorted(run_conversations.items()):
+        out.append(f"- Retrieved once in Meko conversation {conversation_id}, used for: "
+                   f"{', '.join(ids)}.")
     out.append("")
     if n:
         out.append(f"Totals: {totals['messages']} steps recorded, {totals['pieces']} knowledge "
-                   f"base pieces retrieved ({totals['pieces'] / n:.1f} per decision), "
+                   f"base pieces used ({totals['pieces'] / n:.1f} per decision), "
                    f"{totals['searched']:,} memories returned by memory searches and {totals['used']} used.")
         out.append("")
 

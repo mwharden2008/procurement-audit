@@ -560,3 +560,39 @@ def explain_decision(decision, rules, reviewers, checks, facts=None, request=Non
         if earlier and "E6" in checks:
             parts.append(sentence(rule_facts("E6", checks["E6"], facts, request, earlier, said)))
     return " ".join(parts)
+
+
+# ---------------------------------------------------------------- where the knowledge came from
+
+KNOWLEDGE_MODE_NAMES = {
+    "per-run": "retrieved once for the whole run",
+    "per-request": "retrieved for this request alone",
+}
+
+
+def knowledge_mode_name(mode):
+    """A short plain label for the knowledge mode; a record without one was made per request."""
+    return KNOWLEDGE_MODE_NAMES.get(mode or "per-request", "not recorded")
+
+
+def knowledge_source(mode, searches, conversation_id=None):
+    """One or two plain sentences on where the policy and reference data came from.
+
+    `searches` is the number of knowledge searches behind the data; for the
+    per-run mode, the searches made once for the whole run. Records made before
+    the mode was recorded (December 10, 2026) were all made per request.
+    """
+    count = f"{searches} search{'es' if searches != 1 else ''}"
+    if mode == "per-run":
+        where = f" (ID {conversation_id})" if conversation_id else ""
+        return (f"The policy and reference data were retrieved once for the whole run, with "
+                f"{count} of the Meko knowledge base in a separate Meko conversation{where}, "
+                f"and the same result was used for every request in that run. This request "
+                f"made no knowledge base searches of its own.")
+    if mode == "per-request":
+        return (f"The policy and reference data were retrieved for this request alone, with "
+                f"{count} of the Meko knowledge base in this request's own Meko conversation.")
+    return (f"The policy and reference data were retrieved for this request alone, with "
+            f"{count} of the Meko knowledge base in this request's own Meko conversation. "
+            f"(This record was saved before the way of retrieving was recorded; every record "
+            f"from that time was made this way.)")

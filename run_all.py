@@ -4,21 +4,31 @@ Requests that already have a record in runs/ are skipped, so a run that
 stopped partway can be resumed by running the same command again.
 
 Usage:
-  python run_all.py           decide the requests that have no record yet
-  python run_all.py --fresh   decide all of them again
+  python run_all.py                          decide the requests that have no record yet
+  python run_all.py --fresh                  decide all of them again
+  python run_all.py --knowledge per-request  each request searches Meko for itself
+
+Knowledge modes (agents/knowledge.py):
+  per-run      (default) the policy and reference data are retrieved once, with
+               about 9 searches, in one Meko conversation for the run, and reused
+               for every request. If the vendor list, the budget table or the IT
+               catalog is not retrieved whole, the run stops before any decision.
+  per-request  each request makes its own searches: about 9 per request, about
+               170 for all 19.
+
+The number of Meko knowledge searches the run made is printed at the end.
 """
 
+import argparse
 import asyncio
 import json
 import os
-import sys
 
 from anthropic import AsyncAnthropic
-from dotenv import load_dotenv
 
-from agents.meko_client import connect
+from agents.facts import IncompleteReferenceData
 from agents.workflow import decide
-from run_one import AGENT_ID, ROOT, require
+from run_one import ROOT, SearchCount, add_knowledge_option, knowledge_for_run, meko_opener
 
 
 def describe(error):
@@ -32,26 +42,30 @@ def load_json(path):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
-async def main(fresh):
-    load_dotenv(ROOT / ".env", override=True)
-    meko_key = require("MEKO_API_KEY")
-    datapack_id = require("MEKO_DATAPACK_ID")
-    require("ANTHROPIC_API_KEY")
-    model = os.environ.get("MODEL", "claude-haiku-5-5")
+async def decide_all(requests, open_meko, llm, model, mode, runs, fresh):
+    """Decide each request that needs it and save its record in `runs`.
 
-    requests = sorted(load_json("data/purchase_requests.json"),
-                      key=lambda r: (r["request_date"], r["request_id"]))
-    runs = ROOT / "runs"
-    runs.mkdir(exist_ok=True)
-
-    llm = AsyncAnthropic()
-    failed = []
+    Returns (failed request IDs, knowledge searches made, run error or None).
+    """
+    searches = SearchCount()
+    todo = [r for r in requests if fresh or not (runs / f"{r['request_id']}.json").exists()]
     for request in requests:
+        if request not in todo:
+            print(f"{request['request_id']}  already decided, skipped")
+
+    knowledge = None
+    if todo:
+        try:
+            knowledge = await knowledge_for_run(open_meko, mode, searches)
+        except IncompleteReferenceData as error:
+            return [], searches.total, str(error)
+        except Exception as error:
+            return [], searches.total, f"The knowledge for the run could not be retrieved: {describe(error)}"
+
+    failed = []
+    for request in todo:
         request_id = request["request_id"]
         record_path = runs / f"{request_id}.json"
-        if record_path.exists() and not fresh:
-            print(f"{request_id}  already decided, skipped")
-            continue
         if record_path.exists():
             record_path.unlink()  # a fresh decision replaces the old record
         record = None
@@ -59,8 +73,8 @@ async def main(fresh):
             try:
                 # One Meko connection per request, so a dropped connection
                 # stops only that request.
-                async with connect(meko_key, datapack_id, AGENT_ID) as meko:
-                    record = await decide(request, meko, llm, model)
+                async with searches.counting(open_meko) as meko:
+                    record = await decide(request, meko, llm, model, knowledge)
                 break
             except Exception as error:  # keep going; the request can be retried
                 print(f"{request_id}  attempt {attempt} failed: {describe(error)}")
@@ -70,8 +84,10 @@ async def main(fresh):
         record_path.write_text(json.dumps(record, indent=2), encoding="utf-8")
         decision = record["decision"]
         print(f"{request_id}  {decision['decision']:<8} {', '.join(decision['rules'])}")
+    return failed, searches.total, None
 
-    # Compare every saved record with the answer key.
+
+def compare_with_answer_key(requests, runs):
     expected = {d["request_id"]: d for d in load_json("data/expected_decisions.json")["decisions"]}
     print("\nResults against the answer key")
     matched = decided = tokens_in = tokens_out = 0
@@ -94,9 +110,32 @@ async def main(fresh):
     print(f"\n{matched} of {decided} decided requests match the answer key "
           f"({len(requests)} requests in total)")
     print(f"Tokens across these records: {tokens_in} in, {tokens_out} out")
-    if failed:
-        print(f"Failed and not recorded: {', '.join(failed)}. Run the command again to retry them.")
+
+
+async def main(fresh, mode):
+    open_meko = meko_opener()
+    model = os.environ.get("MODEL", "claude-haiku-5-5")
+    requests = sorted(load_json("data/purchase_requests.json"),
+                      key=lambda r: (r["request_date"], r["request_id"]))
+    runs = ROOT / "runs"
+    runs.mkdir(exist_ok=True)
+
+    failed, searches, run_error = await decide_all(requests, open_meko, AsyncAnthropic(), model,
+                                                   mode, runs, fresh)
+    if run_error:
+        print(f"\nThe run stopped before any decision. {run_error}")
+    else:
+        compare_with_answer_key(requests, runs)
+        if failed:
+            print(f"Failed and not recorded: {', '.join(failed)}. Run the command again to retry them.")
+    print(f"Meko knowledge searches made in this run: {searches} ({mode} mode)")
+    if run_error:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    asyncio.run(main("--fresh" in sys.argv))
+    parser = argparse.ArgumentParser(description="Decide every purchase request.")
+    parser.add_argument("--fresh", action="store_true", help="decide every request again")
+    add_knowledge_option(parser)
+    args = parser.parse_args()
+    asyncio.run(main(args.fresh, args.knowledge))

@@ -1,6 +1,6 @@
 # Procurement decisions: audit report
 
-Generated on December 8, 2026 (UTC) from the decision traces stored in Meko. Harbor Ridge Distribution is a fictional company; all requests, people and vendors are sample data.
+Generated on December 10, 2026 (UTC) from the decision traces stored in Meko. Harbor Ridge Distribution is a fictional company; all requests, people and vendors are sample data.
 
 ## 1. What was audited and where the data came from
 
@@ -90,31 +90,33 @@ Rules the AI model settled: E5 (conflict of interest) in 19 requests; R6 (prohib
 
 ## 7. Meko use per decision
 
-Pieces of the knowledge base are the parts of the policy and reference data (budgets, vendor list, IT catalog) that Meko returned to the Policy agent. Memories are Meko's stored notes of earlier decisions; the Policy agent searched them for earlier orders by the same person to the same vendor.
+Pieces of the knowledge base are the parts of the policy and reference data (budgets, vendor list, IT catalog) that Meko returned and the Policy agent used. Memories are Meko's stored notes of earlier decisions; the Policy agent searched them for earlier orders by the same person to the same vendor.
 
-| Request | Steps recorded | Knowledge base pieces retrieved | Memories returned by the search | Memories used | Earlier request found |
-|---|---|---|---|---|---|
-| PR-001 | 3 | 10 | 162 | 0 | none |
-| PR-002 | 3 | 10 | 163 | 0 | none |
-| PR-003 | 3 | 13 | 160 | 0 | none |
-| PR-004 | 3 | 10 | 166 | 0 | none |
-| PR-005 | 3 | 11 | 166 | 0 | none |
-| PR-006 | 3 | 11 | 169 | 0 | none |
-| PR-007 | 3 | 11 | 170 | 1 | PR-006 |
-| PR-008 | 3 | 11 | 162 | 0 | none |
-| PR-009 | 3 | 11 | 168 | 0 | none |
-| PR-010 | 3 | 11 | 171 | 1 | PR-009 |
-| PR-013 | 3 | 10 | 159 | 0 | none |
-| PR-011 | 3 | 13 | 183 | 1 | PR-003 |
-| PR-012 | 3 | 10 | 119 | 0 | none |
-| PR-014 | 3 | 10 | 165 | 1 | PR-013 |
-| PR-015 | 3 | 10 | 195 | 0 | none |
-| PR-016 | 3 | 12 | 180 | 0 | none |
-| PR-017 | 3 | 10 | 198 | 1 | PR-015 |
-| PR-018 | 3 | 10 | 200 | 0 | none |
-| PR-019 | 3 | 11 | 200 | 0 | none |
+| Request | Steps recorded | Policy and reference data | Knowledge base pieces used | Text of each piece in the trace | Memories returned by the search | Memories used | Earlier request found |
+|---|---|---|---|---|---|---|---|
+| PR-001 | 3 | Retrieved for this request alone | 10 | no | 162 | 0 | none |
+| PR-002 | 3 | Retrieved for this request alone | 10 | no | 163 | 0 | none |
+| PR-003 | 3 | Retrieved for this request alone | 13 | no | 160 | 0 | none |
+| PR-004 | 3 | Retrieved for this request alone | 10 | no | 166 | 0 | none |
+| PR-005 | 3 | Retrieved for this request alone | 11 | no | 166 | 0 | none |
+| PR-006 | 3 | Retrieved for this request alone | 11 | no | 169 | 0 | none |
+| PR-007 | 3 | Retrieved for this request alone | 11 | no | 170 | 1 | PR-006 |
+| PR-008 | 3 | Retrieved for this request alone | 11 | no | 162 | 0 | none |
+| PR-009 | 3 | Retrieved for this request alone | 11 | no | 168 | 0 | none |
+| PR-010 | 3 | Retrieved for this request alone | 11 | no | 171 | 1 | PR-009 |
+| PR-013 | 3 | Retrieved for this request alone | 10 | no | 159 | 0 | none |
+| PR-011 | 3 | Retrieved for this request alone | 13 | no | 183 | 1 | PR-003 |
+| PR-012 | 3 | Retrieved for this request alone | 10 | no | 119 | 0 | none |
+| PR-014 | 3 | Retrieved for this request alone | 10 | no | 165 | 1 | PR-013 |
+| PR-015 | 3 | Retrieved for this request alone | 10 | no | 195 | 0 | none |
+| PR-016 | 3 | Retrieved for this request alone | 12 | no | 180 | 0 | none |
+| PR-017 | 3 | Retrieved for this request alone | 10 | no | 198 | 1 | PR-015 |
+| PR-018 | 3 | Retrieved for this request alone | 10 | no | 200 | 0 | none |
+| PR-019 | 3 | Retrieved for this request alone | 11 | no | 200 | 0 | none |
 
-Totals: 57 steps recorded, 205 knowledge base pieces retrieved (10.8 per decision), 3,256 memories returned by memory searches and 5 used.
+**How the policy and reference data were retrieved.** Retrieved for the request alone, in its own Meko conversation: 19 of 19. Retrieved once for a whole run, in a separate Meko conversation, and shared by every request in that run: 0 of 19. Either way the memory search was made for each request on its own. Traces saved before December 10, 2026 do not name the way of retrieving; every one of them was made for the request alone and is counted so here.
+
+Totals: 57 steps recorded, 205 knowledge base pieces used (10.8 per decision), 3,256 memories returned by memory searches and 5 used.
 
 ## 8. AI model use (tokens)
 

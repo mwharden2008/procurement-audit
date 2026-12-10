@@ -10,6 +10,10 @@ Intake agent opened, on the fields Intake extracted. It:
      disagreement, and the disagreement is kept);
   5. records its rule checks and token use as its own step in the trace.
 
+In per-run mode (agents/knowledge.py) step 1 is done once for the whole run
+and the result is passed in; the step still records which chunks it used,
+with their text and source, and the conversation where they were retrieved.
+
 If the reference data a rule needs was not retrieved in full (the vendor
 list for R2, the department budget for R3, the IT catalog for E4), it
 records a failed step and stops, with no model call, so the request is never
@@ -23,7 +27,10 @@ import json
 from agents.facts import (IncompleteReferenceData, code_checks, compute_facts,
                           require_complete_reference_data)
 from agents.intake_agent import message_id_of
+from agents.knowledge import PER_REQUEST, Knowledge, request_queries
 from agents.rules import RULE_IDS, combine_checks
+
+knowledge_queries = request_queries  # the searches one request makes in per-request mode
 
 ROLE = "policy"
 
@@ -89,39 +96,6 @@ DECISION_TOOL = {
 }
 
 
-def knowledge_queries(request):
-    """The lookups the agent makes for every request, plus request-specific ones."""
-    queries = [
-        "required information a purchase request must include",
-        "approval tiers by amount: manager sign-off and competitive quotes",
-        "reject rules R1 to R6",
-        "escalate rules E1 to E6 and their reviewers",
-        "order of evaluation: reject rules take priority over escalate rules",
-        f"department budgets remaining for {request.get('department') or 'the department'}",
-        f"{request.get('vendor') or 'vendor'} vendor status on the Approved Vendor List",
-        "vendors with status probation or suspended",
-    ]
-    if request.get("category") in ("it_hardware", "software"):
-        queries.append("Pre-Approved IT Catalog items")
-    return queries
-
-
-def chunk_record(result):
-    """What the decision record keeps about one retrieved chunk.
-
-    Meko gives the source as document_id only; data/meko_documents.json maps
-    it to a file name. Every other field Meko returned is kept under meko_fields.
-    """
-    return {
-        "id": result["id"],
-        "document_id": result.get("document_id"),
-        "text": result.get("chunk_text"),
-        "found_by": [],
-        "meko_fields": {k: v for k, v in result.items()
-                        if k not in ("id", "chunk_text", "document_id")},
-    }
-
-
 def memory_text(item):
     if isinstance(item, dict):
         return item.get("memory") or item.get("text") or json.dumps(item)
@@ -143,22 +117,27 @@ def build_user_message(request, chunks, memories, facts, verified):
     return "\n".join(parts)
 
 
-async def run(request, meko, llm, model, conversation_id):
+async def run(request, meko, llm, model, conversation_id, knowledge=None):
     """Check every rule for one request and record the Policy step.
 
-    `request` holds the fields the Intake agent extracted.
+    `request` holds the fields the Intake agent extracted. `knowledge` is the
+    result retrieved once for the run (per-run mode); without it the agent
+    makes its own searches in this request's conversation (per-request mode).
     """
     request_id = request["request_id"]
 
     # Retrieve knowledge. Keep each chunk once and note which lookup found it.
-    chunks, retrieval_log, chunk_log = {}, [], {}
-    for query in knowledge_queries(request):
-        results = await meko.search_knowledge(conversation_id, query)
-        retrieval_log.append({"query": query, "chunk_ids": [r["id"] for r in results]})
-        for result in results:
-            chunks.setdefault(result["id"], result)
-            chunk_log.setdefault(result["id"], chunk_record(result))["found_by"].append(query)
-    chunk_list = list(chunks.values())
+    searches_here = 0
+    if knowledge is None:
+        queries = request_queries(request)
+        knowledge = await Knowledge(PER_REQUEST, conversation_id).search(meko, queries)
+        searches_here = len(queries)
+    chunks = knowledge.results
+    chunk_list = knowledge.chunks
+    knowledge_used = knowledge.trace_entry(searches_here)
+    knowledge_meta = {"knowledge_mode": knowledge.mode,
+                      "knowledge_conversation_id": knowledge.conversation_id,
+                      "knowledge_searches_for_this_request": searches_here}
 
     memory_query = f"{request.get('requester')} requested from {request.get('vendor')}"
     memories = await meko.search_memory(conversation_id, memory_query, limit=200)
@@ -172,10 +151,11 @@ async def run(request, meko, llm, model, conversation_id):
             conversation_id,
             input_text=json.dumps(request),
             output_text=json.dumps({"status": "failed", "error": str(error),
-                                    "computed_facts": facts}),
+                                    "computed_facts": facts, "knowledge": knowledge_used}),
             reasoning=str(error),
             metadata={"agent_role": ROLE, "step": 2, "request_id": request_id,
-                      "status": "failed", "knowledge_chunk_ids": list(chunks)},
+                      "status": "failed", "knowledge_chunk_ids": list(chunks),
+                      **knowledge_meta},
         )
         raise
     verified = code_checks(facts)
@@ -206,12 +186,15 @@ async def run(request, meko, llm, model, conversation_id):
     message = await meko.add_message(
         conversation_id,
         input_text=json.dumps(request),
-        output_text=json.dumps({**result, "rule_checks": list(checks.values())}),
+        output_text=json.dumps({**result, "rule_checks": list(checks.values()),
+                                "knowledge": knowledge_used}),
         reasoning=(f"Rules that apply: {', '.join(applying) or 'none'}. "
                    f"Rules where a code check overruled the model: "
                    f"{', '.join(o['rule'] for o in overrides) or 'none'}."),
         plan=[
-            "Retrieve the policy rules and reference data from Meko knowledge.",
+            ("Use the policy rules and reference data retrieved once for this run."
+             if searches_here == 0 else
+             "Retrieve the policy rules and reference data from Meko knowledge."),
             "Search Meko memory for earlier requests by this requester to this vendor.",
             "Work out amounts, budget, vendor status and split-purchase sums in code.",
             "Check every rule, R1 to R6 and E1 to E6, and pass the checks to the Approver.",
@@ -222,6 +205,7 @@ async def run(request, meko, llm, model, conversation_id):
             "request_id": request_id,
             "rules_that_apply": applying,
             "knowledge_chunk_ids": list(chunks),
+            **knowledge_meta,
             "memories_searched": len(memories),
             "memories_used": sorted(related_ids),
             "model_overruled_on": [o["rule"] for o in overrides],
@@ -238,8 +222,11 @@ async def run(request, meko, llm, model, conversation_id):
 
     result.update({
         "message_id": message_id,
-        "retrieval": retrieval_log,
-        "chunks": list(chunk_log.values()),
+        "retrieval": knowledge.retrieval,
+        "chunks": list(knowledge.chunk_log.values()),
+        "knowledge_mode": knowledge.mode,
+        "knowledge_conversation_id": knowledge.conversation_id,
+        "knowledge_searches_for_this_request": searches_here,
         "memories": [memory_text(m) for m in relevant_memories],
         "memories_searched": len(memories),
         "tokens": {"input": response.usage.input_tokens, "output": response.usage.output_tokens},

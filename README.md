@@ -46,7 +46,7 @@ python3 -m venv .venv
 ```
 
 - **Tests:** run them with `python -m pytest` as shown, not plain `pytest`, so the
-  project folder is on Python's import path. Expected result: `134 passed`.
+  project folder is on Python's import path. Expected result: `148 passed`.
 - **Explain page:** Streamlit prints a "Local URL" in the terminal. Open it in a
   browser: usually http://localhost:8501, or the next port up, such as 8502, if 8501
   is in use. Pick a request from the list, and press Ctrl+C in the terminal to stop
@@ -91,9 +91,9 @@ The Meko tools called, all through Meko's MCP server
 
 | Meko tool | Called by | What for |
 |---|---|---|
-| `conversation_create` | Intake agent | Opens one conversation per request: the decision's trace |
+| `conversation_create` | Intake agent; `run_all.py` and `run_one.py` | Opens one conversation per request: the decision's trace. In per-run mode, also one conversation per run for the knowledge searches |
 | `conversation_add_message` | All three agents | Each agent records its own step, with `agent_role`, `step` and `request_id` in the metadata |
-| `knowledgebase_search` | Policy agent | Retrieves the policy and reference data (about 8 searches per request) |
+| `knowledgebase_search` | Policy agent | Retrieves the policy and reference data: 9 searches once per run (per-run mode, the default), or 8 to 9 per request (per-request mode) |
 | `memory_search` | Policy agent | Finds earlier decisions, to check for split purchases |
 | `track_token_usage` | Policy agent | Records the AI model's token use against the Policy step |
 | `memory_add` | Approver agent | Stores a memory of each outcome, with structured metadata, for later requests |
@@ -107,6 +107,18 @@ The Meko tools called, all through Meko's MCP server
   each came from is kept. If the vendor list or IT catalog was only partly
   retrieved, the request fails rather than being decided on partial data, and
   `run_all.py` retries it.
+- **Two knowledge modes** ([`agents/knowledge.py`](agents/knowledge.py)).
+  *Per-run* (the default): `run_all.py` opens one Meko conversation for the run,
+  makes a fixed set of 9 searches (policy rules, tiers, order of evaluation, the
+  whole vendor list, department budgets, IT catalog) and reuses the result for
+  every request. If the vendor list, the budget table or the IT catalog is not
+  retrieved whole, the run stops with a clear error before any decision.
+  *Per-request*: each request makes its own searches in its own conversation, as
+  in the runs so far. In both modes each request's Policy step records the mode,
+  the ID of the conversation where the knowledge was retrieved, and the text and
+  source of every piece it used, so the request's own trace still shows its
+  knowledge. The memory search is made for each request in both modes. Both
+  scripts print the number of knowledge searches made at the end.
 - **Memory.** Each decision is stored as a memory. The next request by the same
   person to the same vendor finds it with `memory_search`; code then filters
   memories by the metadata stored with them. This is how PR-014 found PR-013.
@@ -120,7 +132,7 @@ The Meko tools called, all through Meko's MCP server
 | Step | Agent | Uses the AI model? | What it does |
 |---|---|---|---|
 | 1 | Intake | No | Opens the trace, reads the request, lists any blank required fields |
-| 2 | Policy | Yes | Retrieves policy and reference data, searches memory, works out the facts in code, asks the model to check all 12 rules, merges the answers |
+| 2 | Policy | Yes | Uses the policy and reference data (retrieved once for the run, or for this request alone), searches memory, works out the facts in code, asks the model to check all 12 rules, merges the answers |
 | 3 | Approver | No | Applies reject-before-escalate, names reviewers, writes the explanation, stores a memory |
 
 - **What code settles:** everything that is arithmetic or a lookup: the approval
@@ -189,6 +201,7 @@ on Windows 11).
    .\.venv\Scripts\python.exe run_one.py PR-004
    .\.venv\Scripts\python.exe run_all.py
    .\.venv\Scripts\python.exe run_all.py --fresh
+   .\.venv\Scripts\python.exe run_all.py --fresh --knowledge per-request
    .\.venv\Scripts\python.exe fetch_traces.py
    .\.venv\Scripts\python.exe audit_report.py
    ```
@@ -199,6 +212,7 @@ on Windows 11).
    .venv/bin/python run_one.py PR-004
    .venv/bin/python run_all.py
    .venv/bin/python run_all.py --fresh
+   .venv/bin/python run_all.py --fresh --knowledge per-request
    .venv/bin/python fetch_traces.py
    .venv/bin/python audit_report.py
    ```
@@ -208,6 +222,11 @@ on Windows 11).
      compares the results with the answer key. `--fresh` decides all 19 again.
      Requests must run in date order, because later ones look for earlier ones in
      Meko's memory.
+   - `--knowledge per-run` (the default) retrieves the policy and reference data
+     once for the whole run, with 9 knowledge searches. `--knowledge per-request`
+     has each request search for itself: 155 searches for all 19. Both
+     `run_one.py` and `run_all.py` take the option and print the number of
+     knowledge searches made at the end.
    - `fetch_traces.py` saves each decision's Meko trace to `traces/`; it skips
      traces already saved. `audit_report.py` then rewrites the report.
    - The explain page names knowledge-base files using `data/meko_documents.json`,
@@ -217,9 +236,22 @@ on Windows 11).
 ## 8. Known limits
 
 - **Meko free tier.** It allows 1,000 knowledge-base searches in total, for the
-  life of the account. A full run uses about 170 (about 9 per request). The
-  author's account reached the limit on November 21, 2026; a further live run
-  needs a paid Meko plan.
+  life of the account. A full run of the 19 requests now makes 9 searches in the
+  default per-run mode, against 155 in per-request mode (the earlier runs used
+  per-request mode; a retried request searches again). The author's account
+  reached the limit on November 21, 2026; a further live run needs a paid Meko
+  plan, or at least a limit that is not yet used up.
+- **Per-run mode has not run live.** It is covered by offline tests only,
+  including a count of the searches in each mode for the 19 requests. Its fixed
+  searches must between them return the whole vendor list, budget table and IT
+  catalog; if Meko's chunks do not line up that way the run stops before any
+  decision, and the queries in `agents/knowledge.py` would need adjusting.
+- **Per-run mode gives every request all the retrieved text.** The model's
+  prompt for each request holds every piece the run retrieved, so a request
+  may see more text (and use more tokens) than in per-request mode.
+- **Bigger Policy steps.** Each request's Policy step now carries the text of
+  every piece of knowledge it used. This has not been sent to Meko live, so
+  whether Meko accepts messages of that size is untested.
 - **Code overruling the model has been tested offline only.** In the live 19 of 19
   run, code and the model agreed on every rule, so that path has never run live.
 - **Budgets do not decrease.** Each request is checked against the department's
@@ -231,8 +263,9 @@ on Windows 11).
 - **Saved records hold older explanation wording.** The 19 records and traces were
   made before the current plain-language wording. The explain page and the report
   show the current wording and also quote the recorded explanation word for word.
-- **Not yet run live:** the budget and IT-catalog safeguards, and the saving of
-  chunk text and Intake fields in records. Both are covered by offline tests.
+- **Not yet run live:** the budget and IT-catalog safeguards, the saving of
+  chunk text and Intake fields in records, and the knowledge mode. All are
+  covered by offline tests.
 
 ## 9. Repository layout
 
@@ -243,6 +276,7 @@ on Windows 11).
 | `data/purchase_requests.json` | The 19 sample requests, PR-001 to PR-019 |
 | `data/expected_decisions.json` | Answer key, for tests only. Never given to the agents or uploaded to Meko |
 | `data/meko_documents.json` | Meko document ID to file name, for the author's two uploads |
+| `agents/knowledge.py` | The two knowledge modes: the fixed per-run searches and their completeness check |
 | `agents/workflow.py` | Runs Intake, Policy and Approver for one request in one Meko conversation |
 | `agents/intake_agent.py`, `policy_agent.py`, `approver_agent.py` | The three agents |
 | `agents/facts.py` | Arithmetic and lookups done in code, and the code's verdict on each rule |
@@ -255,7 +289,7 @@ on Windows 11).
 | `runs/` | One decision record per request |
 | `traces/` | One Meko trace per request, as read back by `fetch_traces.py` |
 | `reports/audit_report.md` | The audit report |
-| `tests/` | Offline tests (134) and `reference_solver.py` |
+| `tests/` | Offline tests (148) and `reference_solver.py` |
 
 **All data is fictional.** Harbor Ridge Distribution, its vendors, its employees
 and its purchase requests are invented sample data for the ContextCon hackathon.

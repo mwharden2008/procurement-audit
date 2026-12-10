@@ -24,6 +24,7 @@ class Meko:
         self.session = session
         self.datapack_id = datapack_id
         self.agent_id = agent_id
+        self.knowledge_searches = 0  # knowledgebase_search calls made, failed ones included
 
     async def call(self, tool, **arguments):
         """Call one Meko tool and return its parsed JSON result."""
@@ -54,6 +55,7 @@ class Meko:
         return data["id"]
 
     async def search_knowledge(self, conversation_id, query, limit=4):
+        self.knowledge_searches += 1
         data = await self.call(
             "knowledgebase_search",
             query=query,
