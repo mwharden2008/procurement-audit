@@ -46,7 +46,7 @@ python3 -m venv .venv
 ```
 
 - **Tests:** run them with `python -m pytest` as shown, not plain `pytest`, so the
-  project folder is on Python's import path. Expected result: `181 passed`.
+  project folder is on Python's import path. Expected result: `183 passed`.
 - **Explain page:** Streamlit prints a "Local URL" in the terminal. Open it in a
   browser: usually http://localhost:8501, or the next port up, such as 8502, if 8501
   is in use. Pick a request from the list, and press Ctrl+C in the terminal to stop
@@ -74,12 +74,14 @@ Open the explain page and choose **PR-014: ESCALATE**.
    policy's wording, why the rule exists, the reviewer it names, and that code (not
    the AI model) settled it.
 4. **Where the earlier order came from.** Under "What each of the three agents
-   did", step 2 says the Policy agent searched Meko's memory and found PR-013,
-   dated November 9, 2026, $900.00.
+   did", step 2 says the Policy agent searched Meko's memory (this run only) and
+   found PR-013, dated November 9, 2026, $900.00. It names the run tag
+   (`run-20261217T221914Z-85a59a`) and says memories left by earlier runs were not
+   used.
 5. **The trace itself.** The Meko conversation ID at the bottom
-   (`3c8609bf873b45c8b719c076203622a8`) is the full trace. The technical details
-   section quotes the explanation exactly as the Approver recorded it in that
-   trace, with a key to its codes.
+   (`e0a7d09566f148ddb5828dadbd26a278`) is the full trace. The explanation the
+   Approver recorded in that trace is the same text as at the top; the technical
+   details section quotes the evidence for the deciding rule word for word.
 
 The same decision appears in [`reports/audit_report.md`](reports/audit_report.md),
 section 10, and its saved trace is [`traces/PR-014.json`](traces/PR-014.json).
@@ -167,17 +169,24 @@ The Meko tools called, all through Meko's MCP server
 | Policy agent only, run 2 | November 19, 2026 | 15 of 19 |
 | Policy agent with code checks | November 21, 2026 (commit f9d1615) | 19 of 19 |
 | Three agents, first live run | November 21, 2026 | 18 of 19 (PR-005 approved; it should have been rejected under R2) |
-| Three agents, after the fix, `run_all.py --fresh` | November 21, 2026 | **19 of 19** |
+| Three agents, after the fix, `run_all.py --fresh` (per-request knowledge) | November 21, 2026 | 19 of 19 |
+| Three agents, `run_all.py --fresh --knowledge per-run`, run tag `run-20261217T221914Z-85a59a` | December 17, 2026 (commit 15243d6) | **19 of 19** |
 
 - The records in `runs/` and the traces in `traces/` are from the last run above.
-  It used 98,111 input and 14,885 output tokens, and code overruled the model on no
-  rule.
+  The policy and reference data were retrieved once for the whole run, with 11
+  knowledge-base searches (13 pieces of text), instead of 155 searches. The run
+  used 105,271 input and 14,874 output tokens (about 6,300 per decision), and code
+  overruled the model on no rule.
 - The audit report ([`reports/audit_report.md`](reports/audit_report.md)) shows,
-  from the traces: 6 approved, 7 rejected and 6 escalated; all four integrity checks
-  pass for 19 of 19 traces, with no exceptions; 19 of 19 match the answer key.
-- A later attempt to run the budget and IT-catalog safeguards live decided only
-  PR-001 (correctly) before the Meko free-tier search limit stopped it. Those
-  safeguards are tested offline only.
+  from the traces: 6 approved, 7 rejected and 6 escalated; 228 rule checks, 190
+  settled by code and 38 by the model (R6 and E5 for each request); all four
+  integrity checks pass for 19 of 19 traces, with no exceptions; 19 of 19 match the
+  answer key.
+- Every split-purchase check found its earlier request among this run's own
+  memories only: PR-007 found PR-006, PR-010 found PR-009, PR-011 found PR-003,
+  PR-014 found PR-013 and PR-017 found PR-015.
+- The records and traces of the November 21 run are kept as test examples in
+  `tests/fixtures/before_knowledge_modes/`.
 
 ## 7. Full setup for a live run
 
@@ -259,37 +268,40 @@ on Windows 11).
 
 - **Meko free tier.** It allows 1,000 knowledge-base searches in total, for the
   life of the account. A full run of the 19 requests now makes 11 searches in the
-  default per-run mode, against 155 in per-request mode (the earlier runs used
+  default per-run mode, against 155 in per-request mode (the November runs used
   per-request mode; a retried request searches again). The author's account
-  reached the limit on November 21, 2026; a further live run needs a paid Meko
-  plan, or at least a limit that is not yet used up.
-- **Per-run mode has run live on one request only.** On December 17, 2026 the
+  reached the limit on November 21, 2026; the limit was lifted by December 17,
+  2026. With an account on the free tier, a full run in per-request mode uses up
+  a large share of it.
+- **Per-run mode depends on how Meko chunks the files.** On December 17, 2026 the
   first attempt (PR-016) stopped before any decision: Meko splits the IT catalog
   across chunks and the original 9 searches found only its start. With two more
   searches (11 in all) the vendor list, budget table and IT catalog were each
-  retrieved whole and PR-016 was decided correctly. A full 19-request run in this
-  mode has not been done. If Meko's chunks change, the run stops before any
-  decision and the queries in `agents/knowledge.py` would need adjusting.
+  retrieved whole, and the full 19-request run that day decided all 19 correctly.
+  If Meko's chunks change, the run stops before any decision and the queries in
+  `agents/knowledge.py` would need adjusting.
+- **Per-request mode has not run live since the safeguards were added.** The
+  November 21 run used it; the budget and IT-catalog safeguards, the saving of
+  chunk text and Intake fields in records, and run tags have run live in per-run
+  mode only.
 - **Per-run mode gives every request all the retrieved text.** The model's
   prompt for each request holds every piece the run retrieved, so a request
   may see more text (and use more tokens) than in per-request mode.
 - **Bigger Policy steps.** Each request's Policy step now carries the text of
-  every piece of knowledge it used. Meko accepted it in the one live per-run
-  request so far (PR-016, December 17, 2026, 13 pieces of text).
-- **Code overruling the model has been tested offline only.** In the live 19 of 19
-  run, code and the model agreed on every rule, so that path has never run live.
+  every piece of knowledge it used. Meko accepted it for all 19 requests of the
+  December 17, 2026 run (13 pieces of text each).
+- **Code overruling the model has been tested offline only.** In both live 19 of 19
+  runs, code and the model agreed on every rule, so that path has never run live.
 - **Budgets do not decrease.** Each request is checked against the department's
   remaining budget in `data/reference_data.json`. Approving a request does not
   reduce that figure for later requests.
 - **Meko memory still holds earlier test runs,** including some wrong decisions.
   They have not been cleared, but runs from December 17, 2026 on ignore them:
   each run reads only the memories it stored itself, under its own tag.
-- **Saved records hold older explanation wording.** The 19 records and traces were
-  made before the current plain-language wording. The explain page and the report
-  show the current wording and also quote the recorded explanation word for word.
-- **Not yet run live:** the budget and IT-catalog safeguards, the saving of
-  chunk text and Intake fields in records, and the knowledge mode. All are
-  covered by offline tests.
+- **Older records hold older explanation wording.** Records made before the
+  current plain-language wording (such as the November 21 examples in
+  `tests/fixtures/before_knowledge_modes/`) are shown with the current wording, and
+  the page and report also quote the recorded explanation word for word.
 
 ## 9. Repository layout
 
@@ -314,7 +326,7 @@ on Windows 11).
 | `runs/` | One decision record per request |
 | `traces/` | One Meko trace per request, as read back by `fetch_traces.py` |
 | `reports/audit_report.md` | The audit report |
-| `tests/` | Offline tests (181) and `reference_solver.py` |
+| `tests/` | Offline tests (183) and `reference_solver.py` |
 
 **All data is fictional.** Harbor Ridge Distribution, its vendors, its employees
 and its purchase requests are invented sample data for the ContextCon hackathon.

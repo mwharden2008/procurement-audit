@@ -54,8 +54,10 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `run_one.py` | Decide one request, or several as one run in date order: `python run_one.py PR-013 PR-014 [--knowledge per-run/per-request]` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all; `--knowledge per-run` (default) or `per-request`; prints the knowledge searches made |
 | `tests/test_run_memory.py` | Offline tests of run tags: same-run memory found, other runs and untagged memories ignored, missing memory stops the request (10 tests). `tests/conftest.py` gives every test run the tag `run-test` |
-| `tests/test_knowledge_modes.py` | Offline tests of both knowledge modes, including the search count for the 19 requests (11 against 155) and the split IT catalog (16 tests) |
-| `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned); the current 19 predate that |
+| `tests/test_knowledge_modes.py` | Offline tests of both knowledge modes, including the search count for the 19 requests (11 against 155) and the split IT catalog; the page and report on the saved per-run records and on the older records in `tests/fixtures/before_knowledge_modes/` (18 tests) |
+| `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned). The current 19 are from the full per-run run of December 17, 2026 and hold both, plus the run tag |
+| `traces/` | One saved Meko trace per request, from the same December 17, 2026 run (user ID "[removed]") |
+| `tests/fixtures/before_knowledge_modes/` | The 19 records and traces of the November 21, 2026 run (per-request, no `knowledge_mode`), kept as test examples of older records |
 
 ## How a decision is made
 
@@ -79,7 +81,7 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
      there. The whole vendor list, the budget table and the IT catalog must be
      retrieved, or the run stops with `IncompleteReferenceData` before any
      decision. Every request reuses the result and makes no searches itself.
-   - **per-request** (kept for the final demo; every live run so far): the Policy
+   - **per-request** (kept for the final demo; every live run in November): the Policy
      agent makes `request_queries` (8, or 9 for IT requests) in the request's
      own conversation. 155 searches for the 19.
    In both modes the Policy step records `knowledge_mode`,
@@ -216,27 +218,43 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
   `tests/fixtures/live_run_2026-12-17/` (no user ID or other personal value was
   found in them), and decide what to expect from each record's format, so they
   keep passing when the full run replaces `runs/`. Offline tests 181 of 181.
-- A full 19-request per-run run has not been done yet.
+- **Full run, `python run_all.py --fresh --knowledge per-run`: 19 of 19.** Run tag
+  `run-20261217T221914Z-85a59a`; knowledge and memory conversation
+  `8cb3fc378c45441b91ab515d174ec6c1`. 11 searches, 13 chunks. Decisions: 6
+  approve, 7 reject, 6 escalate; all 19 match the answer key. 105,271 input and
+  14,874 output tokens. Split checks found only this run's memories (PR-007 from
+  PR-006, PR-010 from PR-009, PR-011 from PR-003, PR-014 from PR-013, PR-017 from
+  PR-015).
+- Old `traces/` files deleted and refetched (`fetch_traces.py` skips saved ones),
+  report regenerated: 228 rule checks (190 code, 38 model), no model verdicts
+  overruled, all 4 integrity checks pass on 19 of 19, no exceptions. user_id is
+  "[removed]" in all 19 traces; no email or key in `runs/` or `traces/`.
+- Two tests in `tests/test_knowledge_modes.py` assumed `runs/` and `traces/` held
+  the older per-request records. They now read the November 21 records and traces
+  copied from git into `tests/fixtures/before_knowledge_modes/`, with the same
+  checks, and two new tests check the saved per-run records. Committed as 15243d6.
+  Offline tests 183 of 183.
 
 ## What is left to build
 
 1. ~~Get the Policy agent to 19 of 19 live.~~ Done.
 2. ~~Add the Intake and Approver agents so three agents share one trace.~~ Done.
 3. ~~"Explain this decision" page for a non-technical reader.~~ Done: `explain.py`.
-   Chunk text and source appear only after the next live run. Meko gives only a
+   Chunk text and source appear for records from December 17, 2026 on. Meko gives only a
    `document_id`; `data/meko_documents.json` maps it to the file name.
 4. ~~Audit report generated from the trace data.~~ Done: `python fetch_traces.py`, then
    `python audit_report.py`. First report (traces fetched December 7, 2026, US time):
-   19 of 19 on every integrity check, no exceptions, no model overrules.
+   19 of 19 on every integrity check, no exceptions, no model overrules. Current
+   report from the December 17, 2026 per-run traces: the same.
 5. Replay or resume of a failed run. `run_all.py` already resumes and retries a
    request that fails on incomplete reference data; a per-step replay from the
    Meko trace would be stronger.
 6. Baseline measurement with and without Meko (tokens and answer quality).
 7. README with full setup instructions, then the demo video.
-8. Run the budget and IT catalog guard live. Done for one request in per-run mode
-   (PR-016, December 17, 2026); not yet in per-request mode.
-9. ~~First live run in per-run mode~~ (one request done); then a full 19-request
-   run, and a per-request run for the final demo.
+8. Run the budget and IT catalog guard live. Done in per-run mode (full run,
+   December 17, 2026); not yet in per-request mode.
+9. ~~First live run in per-run mode, then a full 19-request run~~ (December 17,
+   2026: 19 of 19). Still to do: a per-request run for the final demo.
 
 Rough plan: agents and traces by early December, viewer and report by
 mid-December, buffer over the holidays, video and README in early January.
