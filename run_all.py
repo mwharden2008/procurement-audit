@@ -10,7 +10,7 @@ Usage:
 
 Knowledge modes (agents/knowledge.py):
   per-run      (default) the policy and reference data are retrieved once, with
-               about 9 searches, in one Meko conversation for the run, and reused
+               11 searches, in one Meko conversation for the run, and reused
                for every request. If the vendor list, the budget table or the IT
                catalog is not retrieved whole, the run stops before any decision.
   per-request  each request makes its own searches: about 9 per request, about

@@ -6,7 +6,7 @@ Two modes:
                the whole Approved Vendor List, the department budgets and the
                IT catalog once, with a fixed set of searches, in one Meko
                conversation opened for the run. Every request in the run uses
-               that result. About 9 searches for the whole run.
+               that result. 11 searches for the whole run.
   per-request  Each request makes its own searches in its own conversation
                (about 9 per request, about 170 for the 19). Kept for the final demo.
 
@@ -41,6 +41,12 @@ RUN_QUERIES = [
     "Approved Vendor List: every vendor and its status",
     "vendors with status probation or suspended",
     "Pre-Approved IT Catalog items",
+    # Meko splits the catalog across chunks. The search above found only its
+    # start and first entry (live run, December 17, 2026), so these two name
+    # the later entries and what follows the list, to bring back the rest.
+    "Pre-Approved IT Catalog: Corvid 27-inch monitor, Corvid USB-C docking station, "
+    "Lanternsoft Office Suite license",
+    "end of the IT catalog list, then prohibited categories and IT categories",
 ]
 
 

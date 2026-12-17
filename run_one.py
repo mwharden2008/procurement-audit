@@ -4,8 +4,8 @@ Usage:
   python run_one.py PR-004                          knowledge retrieved once, for this run
   python run_one.py PR-004 --knowledge per-request  the request searches for itself
 
-In both modes about 9 Meko knowledge searches are made for one request. The
-number made is printed at the end.
+For one request, per-run mode makes 11 Meko knowledge searches and per-request
+mode 8 or 9. The number made is printed at the end.
 """
 
 import argparse

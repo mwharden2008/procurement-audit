@@ -18,7 +18,7 @@ import pytest
 import audit_report
 import run_all
 import run_one
-from agents.facts import IncompleteReferenceData
+from agents.facts import IncompleteReferenceData, catalog_list, vendor_list
 from agents.knowledge import PER_REQUEST, PER_RUN, RUN_QUERIES, request_queries, retrieve_for_run
 from agents.meko_client import Meko
 from agents.workflow import decide
@@ -92,7 +92,7 @@ def test_search_count_for_the_19_requests_in_each_mode(tmp_path, capsys):
     assert (failed_a, error_a, failed_b, error_b) == ([], None, [], None)
     assert per_request == sum(len(request_queries(r)) for r in ALL_REQUESTS)
     assert 150 <= per_request <= 180                      # "about 170"
-    assert per_run == len(RUN_QUERIES) == 9
+    assert per_run == len(RUN_QUERIES) == 11
     # The counts are what the fakes actually received.
     assert conn_a.calls("search_knowledge") == per_request
     assert conn_b.calls("search_knowledge") == per_run
@@ -112,7 +112,7 @@ def test_run_all_prints_the_search_count(tmp_path, monkeypatch, capsys):
                                               encoding="utf-8")
     asyncio.run(run_all.main(fresh=True, mode=PER_RUN))
     out = capsys.readouterr().out
-    assert "Meko knowledge searches made in this run: 9 (per-run mode)" in out
+    assert "Meko knowledge searches made in this run: 11 (per-run mode)" in out
 
     # A second run skips every decided request and searches nothing.
     asyncio.run(run_all.main(fresh=False, mode=PER_RUN))
@@ -194,7 +194,7 @@ def test_run_level_retrieval_is_recorded_in_its_own_conversation():
     (message,) = meko.messages
     assert message["conversation_id"] == knowledge.conversation_id
     assert message["metadata"]["status"] == "complete"
-    assert message["metadata"]["knowledge_searches"] == 9
+    assert message["metadata"]["knowledge_searches"] == 11
     assert json.loads(message["output"])["chunks"][0]["text"] == REFERENCE_TEXT
 
 
@@ -215,7 +215,7 @@ def test_incomplete_run_knowledge_stops_the_run_before_any_decision(tmp_path, re
     connections, model, failed, searches, error = run_everything(tmp_path, PER_RUN, reference_text)
 
     assert error and "No request was decided" in error and words in error
-    assert searches == 9
+    assert searches == 11
     assert not hasattr(model, "request")                 # the model was never asked
     assert list(tmp_path.glob("PR-*.json")) == []        # nothing saved
     assert len(connections.opened) == 1                  # no request was started
@@ -224,9 +224,51 @@ def test_incomplete_run_knowledge_stops_the_run_before_any_decision(tmp_path, re
     assert words in message["reasoning"]
 
 
+LAPTOP = '{"item": "Corvid C14 standard laptop", "vendor": "Corvid Systems"}'
+CATALOG_HEAD = REFERENCE_TEXT[:REFERENCE_TEXT.index(LAPTOP) + len(LAPTOP)]
+CATALOG_TAIL = REFERENCE_TEXT[REFERENCE_TEXT.index(LAPTOP):]
+
+
+class SplitCatalogMeko(CountingMeko):
+    """Meko as seen live on December 17, 2026: the IT catalog split across two chunks.
+
+    The first chunk holds everything up to the catalog's first entry; the second,
+    which overlaps it by that entry, holds the rest. Only a search that names a
+    later catalog entry or what follows the list brings back the second chunk.
+    """
+
+    TAIL_WORDS = ("docking station", "lanternsoft", "prohibited categories")
+
+    async def search_knowledge(self, conversation_id, query, limit=4):
+        self.knowledge_searches += 1
+        self.calls.append("search_knowledge")
+        results = [{"id": "ref-head", "chunk_text": CATALOG_HEAD, "document_id": REFERENCE_DOC}]
+        if any(word in query.lower() for word in self.TAIL_WORDS):
+            results.append({"id": "ref-tail", "chunk_text": CATALOG_TAIL,
+                            "document_id": REFERENCE_DOC})
+        return results
+
+
+def test_original_nine_searches_miss_the_split_catalog(monkeypatch):
+    monkeypatch.setattr("agents.knowledge.RUN_QUERIES", RUN_QUERIES[:9])
+    with pytest.raises(IncompleteReferenceData, match=r"IT catalog \(rule E4\).*1 entries"):
+        asyncio.run(retrieve_for_run(SplitCatalogMeko()))
+
+
+def test_run_queries_retrieve_the_whole_split_catalog():
+    meko = SplitCatalogMeko()
+    knowledge = asyncio.run(retrieve_for_run(meko))
+    (message,) = meko.messages
+    assert message["metadata"]["status"] == "complete"
+    catalog = catalog_list(knowledge.chunks)
+    assert catalog["complete"] and len(catalog["entries"]) == 4
+    assert catalog["source_chunks"] == ["ref-head", "ref-tail"]
+    assert vendor_list(knowledge.chunks)["complete"]
+
+
 def test_run_one_works_in_both_modes():
     request = load_request("PR-014")
-    for mode, expected_searches in ((PER_RUN, 9), (PER_REQUEST, len(request_queries(request)))):
+    for mode, expected_searches in ((PER_RUN, 11), (PER_REQUEST, len(request_queries(request)))):
         connections, searches = Connections(), run_one.SearchCount()
         record = asyncio.run(run_one.decide_one(request, connections,
                                                 FakeModel(findings({"E6"}, tier="T1")),
@@ -253,7 +295,7 @@ def test_page_names_the_knowledge_mode_in_plain_words(tmp_path, monkeypatch):
     text = page_text(app)
     assert "Retrieved once for the whole run." in text
     assert "This request made no knowledge base searches of its own." in text
-    assert f"with 9 searches of the Meko knowledge base in a separate Meko conversation " \
+    assert f"with 11 searches of the Meko knowledge base in a separate Meko conversation " \
            f"(ID {knowledge.conversation_id})" in text
     assert knowledge.conversation_id in [c.value for c in app.code]
     assert "per-run" not in text and "knowledge_mode" not in text
