@@ -37,7 +37,7 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `agents/meko_client.py` | MCP client for Meko (streamable HTTP, Bearer API key, `mcp` 2.x) |
 | `agents/workflow.py` | Runs Intake, Policy and Approver for one request in one Meko conversation |
 | `agents/intake_agent.py` | Intake agent (step 1): opens the trace, checks and extracts the request fields |
-| `agents/knowledge.py` | Knowledge modes: `RUN_QUERIES` (9 fixed searches), `retrieve_for_run` with the run-level completeness check, `request_queries` for per-request mode |
+| `agents/knowledge.py` | Knowledge modes: `RUN_QUERIES` (11 fixed searches), `retrieve_for_run` with the run-level completeness check, `request_queries` for per-request mode |
 | `agents/policy_agent.py` | Policy agent (step 2): retrieval (or the per-run result), facts, code checks, model call, rule checks |
 | `agents/approver_agent.py` | Approver agent (step 3): final decision, reviewers, explanation, memory |
 | `agents/rules.py` | Resolve logic: `combine_checks` (Policy), `final_outcome` (Approver), `resolve` |
@@ -52,7 +52,7 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `tests/test_check_keys.py` | Offline tests of `check_keys.py`, both services faked (7 tests) |
 | `run_one.py` | Decide one request: `python run_one.py PR-004 [--knowledge per-run/per-request]` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all; `--knowledge per-run` (default) or `per-request`; prints the knowledge searches made |
-| `tests/test_knowledge_modes.py` | Offline tests of both knowledge modes, including the search count for the 19 requests (9 against 155) (14 tests) |
+| `tests/test_knowledge_modes.py` | Offline tests of both knowledge modes, including the search count for the 19 requests (11 against 155) and the split IT catalog (16 tests) |
 | `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned); the current 19 predate that |
 
 ## How a decision is made
@@ -73,7 +73,7 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
    run scripts):
    - **per-run** (default since December 10, 2026): before any request,
      `retrieve_for_run` opens a separate Meko conversation ("Knowledge for a run
-     (not a decision)"), makes the 9 `RUN_QUERIES` searches and records them
+     (not a decision)"), makes the 11 `RUN_QUERIES` searches and records them
      there. The whole vendor list, the budget table and the IT catalog must be
      retrieved, or the run stops with `IncompleteReferenceData` before any
      decision. Every request reuses the result and makes no searches itself.
@@ -130,11 +130,10 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
 - Meko also extracts its own memories from each conversation turn. Those have no
   `request_id` metadata and the code ignores them.
 - **Free-tier limit:** the Meko free tier allows 1,000 lifetime
-  `knowledgebase_search` requests. **That limit is now reached** (hit on November
-  21, 2026); every further search fails with `free_tier_limit_reached`. A full
-  `run_all.py` run now makes 9 searches in per-run mode (the default) and 155 in
-  per-request mode, plus repeats for retried requests. Upgrade to Standard or Pro
-  before any further live run.
+  `knowledgebase_search` requests. That limit was reached on November 21, 2026
+  and **lifted by December 17, 2026**. A full `run_all.py` run makes 11 searches
+  in per-run mode (the default) and 155 in per-request mode, plus repeats for
+  retried requests.
 - Memory from earlier runs is still in the datapack, including some wrong
   decisions. The code keeps the newest memory per request ID. A clean reset of
   memory before the final demo run would be worth doing; ask Michael first.
@@ -177,6 +176,21 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
 - `check_keys.py` added and run once on December 10, 2026: Meko OK, Model OK
   (claude-haiku-5-5). Offline tests 155 of 155.
 
+## Status on December 17, 2026
+
+- Meko search limit lifted. `check_keys.py`: Meko OK, Model OK.
+- First live per-run attempt on PR-016 stopped before any decision: the 9 searches
+  returned only the start and first entry of the IT catalog (Meko splits it across
+  chunks). Two catalog searches added to `RUN_QUERIES` (11 in all, commit a7f86b9).
+- Live retry of PR-016 in per-run mode: 11 searches, 13 chunks; vendor list,
+  budgets and IT catalog each complete; all three trace steps accepted by Meko
+  (including the Policy step with all chunk text); ESCALATE (E2, E4), matching the
+  answer key; 5,631 input and 847 output tokens. `runs/` was restored afterwards,
+  so it still holds the 19 of 19 records. Offline tests 157 of 157.
+- Both PR-016 attempts wrote to Meko (two run-level knowledge conversations, one
+  full decision conversation, and one decision memory for PR-016).
+- A full 19-request per-run run has not been done yet.
+
 ## What is left to build
 
 1. ~~Get the Policy agent to 19 of 19 live.~~ Done.
@@ -192,8 +206,10 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
    Meko trace would be stronger.
 6. Baseline measurement with and without Meko (tokens and answer quality).
 7. README with full setup instructions, then the demo video.
-8. Run the budget and IT catalog guard live (needs the Meko upgrade first).
-9. First live run in per-run mode; then a per-request run for the final demo.
+8. Run the budget and IT catalog guard live. Done for one request in per-run mode
+   (PR-016, December 17, 2026); not yet in per-request mode.
+9. ~~First live run in per-run mode~~ (one request done); then a full 19-request
+   run, and a per-request run for the final demo.
 
 Rough plan: agents and traces by early December, viewer and report by
 mid-December, buffer over the holidays, video and README in early January.
