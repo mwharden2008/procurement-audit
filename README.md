@@ -46,7 +46,7 @@ python3 -m venv .venv
 ```
 
 - **Tests:** run them with `python -m pytest` as shown, not plain `pytest`, so the
-  project folder is on Python's import path. Expected result: `167 passed`.
+  project folder is on Python's import path. Expected result: `181 passed`.
 - **Explain page:** Streamlit prints a "Local URL" in the terminal. Open it in a
   browser: usually http://localhost:8501, or the next port up, such as 8502, if 8501
   is in use. Pick a request from the list, and press Ctrl+C in the terminal to stop
@@ -314,7 +314,7 @@ on Windows 11).
 | `runs/` | One decision record per request |
 | `traces/` | One Meko trace per request, as read back by `fetch_traces.py` |
 | `reports/audit_report.md` | The audit report |
-| `tests/` | Offline tests (167) and `reference_solver.py` |
+| `tests/` | Offline tests (181) and `reference_solver.py` |
 
 **All data is fictional.** Harbor Ridge Distribution, its vendors, its employees
 and its purchase requests are invented sample data for the ContextCon hackathon.

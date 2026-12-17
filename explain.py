@@ -206,12 +206,41 @@ def memory_finding(record, requests):
     vendor = (request or {}).get("vendor") or "this vendor"
     found = earlier_found(record, requests)
     if not found:
-        return (f"None was found: Meko's memory holds no earlier request by {who} to {vendor} "
+        where = "this run's memories in Meko hold" if record.get("run_tag") else "Meko's memory holds"
+        return (f"None was found: {where} no earlier request by {who} to {vendor} "
                 f"in the 7 days before this one.")
     listed = "; ".join(plain.describe_earlier(e) for e in found)
     return (f"Found {'one' if len(found) == 1 else len(found)} earlier request"
             f"{'' if len(found) == 1 else 's'} by {who} to {vendor} in the 7 days before: "
             f"{listed}. {'It' if len(found) == 1 else 'They'} came from Meko's memory.")
+
+
+def ignored_memories(record):
+    """Memories Meko returned that code set aside; records saved on December 17, 2026
+    before a rename hold this count under an older field name."""
+    for field in ("memories_ignored_without_this_run_tag", "memories_from_other_runs_ignored"):
+        if field in record:
+            return record[field]
+    return None
+
+
+def memory_search_words(record):
+    """What the memory search covered and what Meko returned, in plain words."""
+    returned = record.get("memories_searched", 0)
+    if not record.get("run_tag"):
+        # Saved before runs had tags: the search covered every stored memory.
+        return (f"Meko returned {returned} stored memories. Code kept only earlier requests by "
+                "the same requester to the same vendor in the 7 days before.")
+    ours, ignored = record.get("memories_from_this_run"), ignored_memories(record)
+    words = (f"This decision was made in run {record['run_tag']}. The search covered only the "
+             "memories stored in that run, so memories left in Meko by earlier runs were not "
+             f"used. Meko returned {returned} stored memor{'y' if returned == 1 else 'ies'}")
+    if ours is not None and ignored is not None:
+        words += (f": {ours} decision memor{'y' if ours == 1 else 'ies'} stored earlier in this "
+                  f"run, and {ignored} other note{'' if ignored == 1 else 's'} without this "
+                  "run's tag (such as notes Meko writes on its own), which code set aside")
+    return words + (". Code kept only earlier requests by the same requester to the same vendor "
+                    "in the 7 days before.")
 
 
 # ---------------------------------------------------------------- sections
@@ -346,7 +375,8 @@ def show_agent_steps(record, requests, policy_rules):
         "**Step 2: Policy agent** (code plus an AI model)\n\n"
         "- Used the policy and reference data (budgets, vendor list, IT catalog) from the "
         f"Meko knowledge base. {knowledge_words(record)}\n"
-        "- Searched Meko's memory for earlier requests by the same person to the same vendor "
+        f"- Searched Meko's memory{' (this run only)' if record.get('run_tag') else ''} for "
+        "earlier requests by the same person to the same vendor "
         f"in the 7 days before. {memory_finding(record, requests)}\n"
         f"- Code worked out the amounts, approval band, budget and vendor standing, and "
         f"settled {len(by_code)} of the 12 rules: {rule_list(by_code, policy_rules)}.\n"
@@ -368,7 +398,8 @@ def show_agent_steps(record, requests, policy_rules):
         f"{rule_list(approver.get('rules') or [], policy_rules)}. Reviewers: "
         f"{', '.join(approver.get('reviewers') or []) or 'none'}.\n"
         "- Wrote the plain-language explanation from that final decision.\n"
-        "- Stored a memory of the outcome in Meko so later requests can find it."))
+        "- Stored a memory of the outcome in Meko so later requests "
+        f"{'in the same run ' if record.get('run_tag') else ''}can find it."))
 
 
 def show_meko_lookups(record, requests, documents):
@@ -403,9 +434,7 @@ def show_meko_lookups(record, requests, documents):
                     "of what they found are available, in the technical details below.")
 
     st.markdown("**Memory search** (earlier decisions)")
-    st.markdown(md(f"Meko returned {record.get('memories_searched', 0)} stored memories. Code "
-                   "kept only earlier requests by the same requester to the same vendor in the "
-                   f"7 days before. {memory_finding(record, requests)}"))
+    st.markdown(md(f"{memory_search_words(record)} {memory_finding(record, requests)}"))
     earlier = earlier_found(record, requests)
     if earlier:
         st.markdown("Earlier requests used for the possible split purchase rule (E6, which "
@@ -535,6 +564,12 @@ def main():
         st.code(record.get("knowledge_conversation_id") or "not recorded", language=None)
         st.caption("The text of every piece used is also saved in this decision's own trace, "
                    "in the Policy agent's step.")
+    if record.get("run_tag"):
+        st.markdown(f"**Run tag and the Meko conversation holding this run's memories** "
+                    f"(run {record['run_tag']})")
+        st.code(record.get("memory_run_conversation_id") or "not recorded", language=None)
+        st.caption("Each decision of the run stored its memory there, with the run's tag. "
+                   "Later requests in the run searched only those memories.")
 
 
 main()

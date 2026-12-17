@@ -45,7 +45,7 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `agents/plain_language.py` | The one plain-language explanation (`explain_decision`), used by the Approver for new records and by the page for every record. No rule ID, tier code or field name without its meaning |
 | `agents/facts.py` | Arithmetic and lookups done in code, vendor-list completeness, `code_checks` verdicts per rule |
 | `explain.py` | "Explain this decision" Streamlit page: `streamlit run explain.py`. Reads only runs/, the policy file and data/purchase_requests.json |
-| `tests/test_explain_page.py` | Offline tests of the page and the plain wording: all 19 requests, PR-014's explanation, no bare tier codes, rule IDs or field names (58 tests) |
+| `tests/test_explain_page.py` | Offline tests of the page and the plain wording: all 19 requests and the two live examples in `tests/fixtures/live_run_2026-12-17/`, PR-014's explanation, no bare tier codes, rule IDs or field names, run-tagged memory wording (92 tests) |
 | `fetch_traces.py` | Saves each record's Meko trace (`conversation_get` with messages) to `traces/<request_id>.json`; replaces `user_id` with "[removed]" before saving; skips saved ones; stops on a limit error. No search or model calls |
 | `audit_report.py` | Writes `reports/audit_report.md` from `traces/`. Token counts come from `runs/` (the trace has none); section 10 gives each decision in plain words and quotes the recorded explanation exactly; section 11 compares with the answer key, for testing only |
 | `tests/test_audit_report.py` | Offline tests of both scripts with faked traces (24 tests) |
@@ -209,10 +209,13 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
   conversation; the 4 PR-014 ignored were Meko's own extracted notes from the
   knowledge step (no tag), not older runs. Tokens: PR-013 5,411 in and 682 out;
   PR-014 5,695 in and 805 out. `runs/` restored afterwards. Offline tests 167 of 167.
-- Known problem for the next full run: four test cases in `tests/test_explain_page.py`
-  are written around the old saved records. With new records in `runs/` they fail:
-  the field-name check flags the file name `procurement_policy.md` shown as a
-  chunk source, and two checks expect old-record behavior. Not yet fixed.
+- Explain page fixed for new records: it now says the memory search covered only
+  the run (with the run tag and the run's memory conversation ID) and how many
+  untagged notes were set aside; older records keep the older wording. Its tests run
+  on both the old records and the two live records saved as test examples in
+  `tests/fixtures/live_run_2026-12-17/` (no user ID or other personal value was
+  found in them), and decide what to expect from each record's format, so they
+  keep passing when the full run replaces `runs/`. Offline tests 181 of 181.
 - A full 19-request per-run run has not been done yet.
 
 ## What is left to build
