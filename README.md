@@ -46,7 +46,7 @@ python3 -m venv .venv
 ```
 
 - **Tests:** run them with `python -m pytest` as shown, not plain `pytest`, so the
-  project folder is on Python's import path. Expected result: `157 passed`.
+  project folder is on Python's import path. Expected result: `167 passed`.
 - **Explain page:** Streamlit prints a "Local URL" in the terminal. Open it in a
   browser: usually http://localhost:8501, or the next port up, such as 8502, if 8501
   is in use. Pick a request from the list, and press Ctrl+C in the terminal to stop
@@ -94,9 +94,9 @@ The Meko tools called, all through Meko's MCP server
 | `conversation_create` | Intake agent; `run_all.py` and `run_one.py` | Opens one conversation per request: the decision's trace. In per-run mode, also one conversation per run for the knowledge searches |
 | `conversation_add_message` | All three agents | Each agent records its own step, with `agent_role`, `step` and `request_id` in the metadata |
 | `knowledgebase_search` | Policy agent | Retrieves the policy and reference data: 11 searches once per run (per-run mode, the default), or 8 to 9 per request (per-request mode) |
-| `memory_search` | Policy agent | Finds earlier decisions, to check for split purchases |
+| `memory_search` | Policy agent | Finds earlier decisions of the same run (Meko's `run_id` filter), to check for split purchases |
 | `track_token_usage` | Policy agent | Records the AI model's token use against the Policy step |
-| `memory_add` | Approver agent | Stores a memory of each outcome, with structured metadata, for later requests |
+| `memory_add` | Approver agent | Stores a memory of each outcome, with structured metadata and the run's tag, for later requests in the same run |
 | `conversation_get` | `fetch_traces.py` | Reads each trace back, with its messages, for the audit report |
 
 - **Conversations as traces.** All three agents write to the same conversation,
@@ -119,9 +119,16 @@ The Meko tools called, all through Meko's MCP server
   source of every piece it used, so the request's own trace still shows its
   knowledge. The memory search is made for each request in both modes. Both
   scripts print the number of knowledge searches made at the end.
-- **Memory.** Each decision is stored as a memory. The next request by the same
-  person to the same vendor finds it with `memory_search`; code then filters
-  memories by the metadata stored with them. This is how PR-014 found PR-013.
+- **Memory, one run at a time.** Each run gets its own tag (for example
+  `run-20261217T204925Z-4479f1`, [`agents/run_context.py`](agents/run_context.py)).
+  Each decision is stored as a memory under one Meko conversation for the run,
+  with the tag in its metadata. The next request by the same person to the same
+  vendor finds it with `memory_search`, using Meko's `run_id` filter for that
+  conversation; code then keeps only memories with this run's tag and filters
+  them by the metadata stored with them. Memories from earlier runs are ignored,
+  and nothing is deleted. If an earlier request of the same run should count but
+  its memory is not found after a few retries, the request stops undecided. This
+  is how PR-014 finds PR-013.
 - **Reading traces back.** `fetch_traces.py` calls `conversation_get` once per
   decided request and saves the result in `traces/`, with the Meko account
   identifier replaced by "[removed]". `audit_report.py` builds the report from
@@ -232,6 +239,7 @@ on Windows 11).
    ```
 
    - `run_one.py PR-004` decides one request and saves `runs/PR-004.json`.
+     `run_one.py PR-013 PR-014` decides both, in date order, as one run.
    - `run_all.py` decides all 19 in date order, skips any already decided, and
      compares the results with the answer key. `--fresh` decides all 19 again.
      Requests must run in date order, because later ones look for earlier ones in
@@ -274,8 +282,8 @@ on Windows 11).
   remaining budget in `data/reference_data.json`. Approving a request does not
   reduce that figure for later requests.
 - **Meko memory still holds earlier test runs,** including some wrong decisions.
-  The code keeps only the newest memory for each request ID, but the old memories
-  have not been cleared.
+  They have not been cleared, but runs from December 17, 2026 on ignore them:
+  each run reads only the memories it stored itself, under its own tag.
 - **Saved records hold older explanation wording.** The 19 records and traces were
   made before the current plain-language wording. The explain page and the report
   show the current wording and also quote the recorded explanation word for word.
@@ -306,7 +314,7 @@ on Windows 11).
 | `runs/` | One decision record per request |
 | `traces/` | One Meko trace per request, as read back by `fetch_traces.py` |
 | `reports/audit_report.md` | The audit report |
-| `tests/` | Offline tests (157) and `reference_solver.py` |
+| `tests/` | Offline tests (167) and `reference_solver.py` |
 
 **All data is fictional.** Harbor Ridge Distribution, its vendors, its employees
 and its purchase requests are invented sample data for the ContextCon hackathon.

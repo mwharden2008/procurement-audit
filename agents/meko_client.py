@@ -75,7 +75,8 @@ class Meko:
         )
         return data.get("results", []) if isinstance(data, dict) else []
 
-    async def search_memory(self, conversation_id, query, limit=10):
+    async def search_memory(self, conversation_id, query, limit=10, run_id=None):
+        """Search memory. `run_id` limits it to memories stored under that conversation."""
         data = await self.call(
             "memory_search",
             query=query,
@@ -83,6 +84,7 @@ class Meko:
             datapack_id=self.datapack_id,
             agent_id=self.agent_id,
             limit=limit,
+            run_id=run_id,
         )
         return data.get("results", []) if isinstance(data, dict) else []
 

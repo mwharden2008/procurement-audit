@@ -36,6 +36,7 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `tests/test_policy_agent_offline.py` | Offline tests of the three-agent flow, Meko and the model faked (32 tests) |
 | `agents/meko_client.py` | MCP client for Meko (streamable HTTP, Bearer API key, `mcp` 2.x) |
 | `agents/workflow.py` | Runs Intake, Policy and Approver for one request in one Meko conversation |
+| `agents/run_context.py` | One run: its tag (`new_run_tag`), the Meko conversation holding its memories, the requests it has decided (`Run`), `start_run`, `MissingRunMemory` |
 | `agents/intake_agent.py` | Intake agent (step 1): opens the trace, checks and extracts the request fields |
 | `agents/knowledge.py` | Knowledge modes: `RUN_QUERIES` (11 fixed searches), `retrieve_for_run` with the run-level completeness check, `request_queries` for per-request mode |
 | `agents/policy_agent.py` | Policy agent (step 2): retrieval (or the per-run result), facts, code checks, model call, rule checks |
@@ -50,8 +51,9 @@ Distribution. All vendors, employees and requests are invented sample data.
 | `tests/test_audit_report.py` | Offline tests of both scripts with faked traces (24 tests) |
 | `check_keys.py` | One cheap call to each service, prints OK or FAILED (error type only, never a key). Meko: `conversation_list` limit 1 (`datapack_describe` needs a `conversation_id`), not a search, writes nothing. Model: `max_tokens=1` |
 | `tests/test_check_keys.py` | Offline tests of `check_keys.py`, both services faked (7 tests) |
-| `run_one.py` | Decide one request: `python run_one.py PR-004 [--knowledge per-run/per-request]` |
+| `run_one.py` | Decide one request, or several as one run in date order: `python run_one.py PR-013 PR-014 [--knowledge per-run/per-request]` |
 | `run_all.py` | Decide all 19 in date order; skips decided ones; `--fresh` redoes all; `--knowledge per-run` (default) or `per-request`; prints the knowledge searches made |
+| `tests/test_run_memory.py` | Offline tests of run tags: same-run memory found, other runs and untagged memories ignored, missing memory stops the request (10 tests). `tests/conftest.py` gives every test run the tag `run-test` |
 | `tests/test_knowledge_modes.py` | Offline tests of both knowledge modes, including the search count for the 19 requests (11 against 155) and the split IT catalog (16 tests) |
 | `runs/` | One JSON record per decided request. Records written from November 28, 2026 also hold `request` (Intake's fields) and `chunks` (text and Meko `document_id` of each chunk Meko returned); the current 19 predate that |
 
@@ -85,8 +87,12 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
    metadata, and a `knowledge` block (searches, and each chunk's ID,
    `document_id`, text and `found_by`) in its output. Records gain the same three
    fields.
-4. `memory_search` (limit 200) finds earlier requests; code filters them to the
-   same requester and vendor using metadata stored with each decision memory.
+4. `memory_search` (limit 200, Meko `run_id` set to the run's memory
+   conversation) finds earlier requests of this run; code keeps only memories with
+   this run's `run_tag` and filters them to the same requester and vendor using
+   metadata stored with each decision memory. If an earlier request decided in this
+   run should count for E6 but is not found after retries (2, 4, 8 seconds), Policy
+   records a failed step and raises `MissingRunMemory` before any model call.
 5. `facts.compute_facts` works out tier, threshold comparisons, department budget,
    vendor status, catalog membership and split-purchase sums. Budget and vendor
    status are parsed from the retrieved chunk text, with the chunk ID kept.
@@ -116,7 +122,10 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
     where it differs from an older record's saved text, the page also shows the
     saved text word for word in its technical section. The
     model's draft explanation stays in the Policy step of the trace but is not used.
-11. `memory_add` stores a memory of the outcome with structured metadata.
+11. `memory_add` stores a memory of the outcome with structured metadata, under the
+    run's memory conversation (in per-run mode, the knowledge conversation; in
+    per-request mode, one opened for the run), with `run_tag` and
+    `decision_conversation_id` in its metadata.
 
 ## Meko
 
@@ -135,8 +144,12 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
   in per-run mode (the default) and 155 in per-request mode, plus repeats for
   retried requests.
 - Memory from earlier runs is still in the datapack, including some wrong
-  decisions. The code keeps the newest memory per request ID. A clean reset of
-  memory before the final demo run would be worth doing; ask Michael first.
+  decisions. Since December 17, 2026 each run reads only its own memories (run tag
+  and Meko `run_id` filter), so they are ignored. Michael chose this over deleting
+  anything; do not delete memories or create a new datapack without asking.
+- `memory_search` is cross-agent: the `agent_id` does not filter it. Its
+  `run_id` filter limits results to memories stored under one conversation
+  (verified live on December 17, 2026).
 
 ## Status on November 21, 2026
 
@@ -189,6 +202,17 @@ same Meko agent ID, `procurement_audit`, so Policy finds the memories Approver w
   so it still holds the 19 of 19 records. Offline tests 157 of 157.
 - Both PR-016 attempts wrote to Meko (two run-level knowledge conversations, one
   full decision conversation, and one decision memory for PR-016).
+- Run tags added (`agents/run_context.py`). Live test, `python run_one.py PR-013
+  PR-014` in per-run mode, tag `run-20261217T204925Z-4479f1`: 11 searches;
+  PR-013 APPROVE and PR-014 ESCALATE (E6), both matching; PR-014 found only this
+  run's PR-013 memory. Meko's `run_id` filter returned only memories of the run's
+  conversation; the 4 PR-014 ignored were Meko's own extracted notes from the
+  knowledge step (no tag), not older runs. Tokens: PR-013 5,411 in and 682 out;
+  PR-014 5,695 in and 805 out. `runs/` restored afterwards. Offline tests 167 of 167.
+- Known problem for the next full run: four test cases in `tests/test_explain_page.py`
+  are written around the old saved records. With new records in `runs/` they fail:
+  the field-name check flags the file name `procurement_policy.md` shown as a
+  chunk source, and two checks expect old-record behavior. Not yet fixed.
 - A full 19-request per-run run has not been done yet.
 
 ## What is left to build

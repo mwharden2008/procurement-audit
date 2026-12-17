@@ -36,8 +36,8 @@ ALL_REQUESTS = sorted(json.loads((ROOT / "data/purchase_requests.json").read_tex
 class CountingMeko(FakeMekoWithSources):
     """A faked Meko connection that counts its searches and gives each conversation its own ID."""
 
-    def __init__(self, reference_text=None):
-        super().__init__(reference_text)
+    def __init__(self, reference_text=None, memory_store=None, sample_memory=True):
+        super().__init__(reference_text, memory_store, sample_memory)
         self.knowledge_searches = 0
         self.conversations = []
 
@@ -53,16 +53,21 @@ class CountingMeko(FakeMekoWithSources):
 
 
 class Connections:
-    """Stands in for agents.meko_client.connect: one CountingMeko per connection."""
+    """Stands in for agents.meko_client.connect: one CountingMeko per connection.
 
-    def __init__(self, reference_text=None):
+    The connections share one memory store, as they share one Meko datapack.
+    """
+
+    def __init__(self, reference_text=None, memory_store=None, sample_memory=True):
         self.opened = []
         self.reference_text = reference_text
+        self.memory_store = [] if memory_store is None else memory_store
+        self.sample_memory = sample_memory
 
     def __call__(self):
         @asynccontextmanager
         async def open_one():
-            meko = CountingMeko(self.reference_text)
+            meko = CountingMeko(self.reference_text, self.memory_store, self.sample_memory)
             self.opened.append(meko)
             yield meko
         return open_one()

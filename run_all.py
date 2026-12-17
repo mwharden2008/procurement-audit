@@ -16,6 +16,10 @@ Knowledge modes (agents/knowledge.py):
   per-request  each request makes its own searches: about 9 per request, about
                170 for all 19.
 
+Each run gets its own tag (agents/run_context.py). Decision memories are kept
+under the run's memory conversation with that tag, and later requests in the
+run ignore memories from any other run.
+
 The number of Meko knowledge searches the run made is printed at the end.
 """
 
@@ -28,7 +32,7 @@ from anthropic import AsyncAnthropic
 
 from agents.facts import IncompleteReferenceData
 from agents.workflow import decide
-from run_one import ROOT, SearchCount, add_knowledge_option, knowledge_for_run, meko_opener
+from run_one import ROOT, SearchCount, add_knowledge_option, begin_run, meko_opener
 
 
 def describe(error):
@@ -53,14 +57,14 @@ async def decide_all(requests, open_meko, llm, model, mode, runs, fresh):
         if request not in todo:
             print(f"{request['request_id']}  already decided, skipped")
 
-    knowledge = None
+    run = None
     if todo:
         try:
-            knowledge = await knowledge_for_run(open_meko, mode, searches)
+            run = await begin_run(open_meko, mode, searches)
         except IncompleteReferenceData as error:
             return [], searches.total, str(error)
         except Exception as error:
-            return [], searches.total, f"The knowledge for the run could not be retrieved: {describe(error)}"
+            return [], searches.total, f"The run could not be started: {describe(error)}"
 
     failed = []
     for request in todo:
@@ -74,7 +78,7 @@ async def decide_all(requests, open_meko, llm, model, mode, runs, fresh):
                 # One Meko connection per request, so a dropped connection
                 # stops only that request.
                 async with searches.counting(open_meko) as meko:
-                    record = await decide(request, meko, llm, model, knowledge)
+                    record = await decide(request, meko, llm, model, run=run)
                 break
             except Exception as error:  # keep going; the request can be retried
                 print(f"{request_id}  attempt {attempt} failed: {describe(error)}")

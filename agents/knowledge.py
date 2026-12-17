@@ -134,15 +134,18 @@ def run_knowledge_problems(chunks):
     return problems
 
 
-async def retrieve_for_run(meko, title="Knowledge for a run (not a decision)"):
+async def retrieve_for_run(meko, title="Knowledge for a run (not a decision)", run_tag=None):
     """Open the run-level conversation, make the fixed searches and check completeness.
 
     The searches and the completeness check are recorded in that conversation.
     Raises IncompleteReferenceData, after recording the failure, if the vendor
-    list, the budget table or the IT catalog was not retrieved whole.
+    list, the budget table or the IT catalog was not retrieved whole. `run_tag`
+    (agents/run_context.py) is recorded with the conversation and the step,
+    because the run's decision memories are stored in this conversation too.
     """
+    tag = {"run_tag": run_tag} if run_tag else {}
     conversation_id = await meko.start_conversation(
-        title=title, metadata={"purpose": "knowledge for a run", "knowledge_mode": PER_RUN})
+        title=title, metadata={"purpose": "knowledge for a run", "knowledge_mode": PER_RUN, **tag})
     knowledge = await Knowledge(PER_RUN, conversation_id).search(meko, RUN_QUERIES)
     problems = run_knowledge_problems(knowledge.chunks)
     status = "failed" if problems else "complete"
@@ -164,7 +167,7 @@ async def retrieve_for_run(meko, title="Knowledge for a run (not a decision)"):
         metadata={"agent_role": "policy", "step": "knowledge for the run",
                   "knowledge_mode": PER_RUN, "status": status,
                   "knowledge_searches": len(RUN_QUERIES),
-                  "knowledge_chunk_ids": list(knowledge.results)},
+                  "knowledge_chunk_ids": list(knowledge.results), **tag},
     )
     if problems:
         raise IncompleteReferenceData(summary)

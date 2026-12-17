@@ -22,13 +22,26 @@ from agents.workflow import decide
 
 ROOT = Path(__file__).resolve().parent.parent
 REFERENCE_TEXT = (ROOT / "data/reference_data.json").read_text(encoding="utf-8")
+TEST_RUN_TAG = "run-test"  # tests/conftest.py gives every run this tag
 
 
 class FakeMeko:
-    def __init__(self, reference_text=None):
+    """A faked Meko connection.
+
+    Memory: the memories stored with add_memory are kept (in `memory_store`,
+    which several connections can share) and returned by search_memory, which
+    applies the run_id filter as Meko does. Unless `sample_memory` is False,
+    search_memory also returns a memory of PR-013 as if stored earlier in the
+    same run (the run_id searched and the test run tag).
+    """
+
+    def __init__(self, reference_text=None, memory_store=None, sample_memory=True):
         self.calls = []
         self.messages = []
         self.reference_text = reference_text or REFERENCE_TEXT
+        self.memory_store = [] if memory_store is None else memory_store
+        self.sample_memory = sample_memory
+        self.memory_searches = []  # the run_id of each memory search
 
     async def start_conversation(self, title, metadata=None):
         self.calls.append("start_conversation")
@@ -39,15 +52,20 @@ class FakeMeko:
         return [{"id": "ref-1", "chunk_text": self.reference_text},
                 {"id": f"chunk-{len(query) % 3}", "chunk_text": f"text for {query}"}]
 
-    async def search_memory(self, conversation_id, query, limit=100):
+    async def search_memory(self, conversation_id, query, limit=100, run_id=None):
         self.calls.append("search_memory")
-        return [{
-            "id": "mem-13", "created_at": "2026-11-19T19:13:50",
-            "memory": "PR-013: Daniel Okafor requested $900.00 from Keystone Safety Gear.",
-            "metadata": {"request_id": "PR-013", "requester": "Daniel Okafor",
-                         "vendor": "Keystone Safety Gear", "amount_usd": 900.0,
-                         "request_date": "2026-11-09"},
-        }]
+        self.memory_searches.append(run_id)
+        found = []
+        if self.sample_memory:
+            found.append({
+                "id": "mem-13", "created_at": "2026-11-19T19:13:50", "run_id": run_id,
+                "memory": "PR-013: Daniel Okafor requested $900.00 from Keystone Safety Gear.",
+                "metadata": {"request_id": "PR-013", "requester": "Daniel Okafor",
+                             "vendor": "Keystone Safety Gear", "amount_usd": 900.0,
+                             "request_date": "2026-11-09", "run_tag": TEST_RUN_TAG},
+            })
+        found += [dict(m) for m in self.memory_store if run_id is None or m["run_id"] == run_id]
+        return found[:limit]
 
     async def add_message(self, conversation_id, input_text, output_text, **kwargs):
         self.calls.append("add_message")
@@ -63,6 +81,10 @@ class FakeMeko:
         self.calls.append("add_memory")
         self.memory = text
         self.memory_metadata = metadata
+        number = len(self.memory_store) + 1
+        self.memory_store.append({"id": f"mem-stored-{number}", "run_id": conversation_id,
+                                  "created_at": f"2026-12-17T10:00:{number:02d}",
+                                  "memory": text, "metadata": dict(metadata or {})})
 
 
 class FakeModel:
@@ -197,8 +219,8 @@ def test_approver_explains_a_split_purchase_from_the_facts_and_memory():
     from agents.plain_language import explain_decision
 
     class MemoryInApproverFormat(FakeMeko):
-        async def search_memory(self, conversation_id, query, limit=100):
-            found = await super().search_memory(conversation_id, query, limit)
+        async def search_memory(self, conversation_id, query, limit=100, run_id=None):
+            found = await super().search_memory(conversation_id, query, limit, run_id)
             found[0]["memory"] = (
                 "Purchase request PR-013 dated 2026-11-09: Daniel Okafor (Warehouse) requested "
                 "$900.00 from Keystone Safety Gear for Sixty high-visibility vests. "

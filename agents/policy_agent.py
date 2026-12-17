@@ -19,16 +19,24 @@ list for R2, the department budget for R3, the IT catalog for E4), it
 records a failed step and stops, with no model call, so the request is never
 decided on partial data and can be retried.
 
+Memory search covers this run only (agents/run_context.py): Meko's run_id
+filter limits it to the run's memory conversation, and code keeps only
+memories carrying this run's tag. If an earlier request decided in this run
+should count toward the split-purchase rule but its memory is not found after
+a few retries, it records a failed step and stops, with no model call.
+
 The Approver agent turns these checks into the final decision.
 """
 
+import asyncio
 import json
 
 from agents.facts import (IncompleteReferenceData, code_checks, compute_facts,
-                          require_complete_reference_data)
+                          related_requests, require_complete_reference_data)
 from agents.intake_agent import message_id_of
 from agents.knowledge import PER_REQUEST, Knowledge, request_queries
 from agents.rules import RULE_IDS, combine_checks
+from agents.run_context import MissingRunMemory
 
 knowledge_queries = request_queries  # the searches one request makes in per-request mode
 
@@ -117,12 +125,35 @@ def build_user_message(request, chunks, memories, facts, verified):
     return "\n".join(parts)
 
 
-async def run(request, meko, llm, model, conversation_id, knowledge=None):
+async def search_run_memory(meko, request, conversation_id, run):
+    """Search this run's memories; retry while an expected earlier request is missing.
+
+    Returns (memories Meko returned, memories of this run, searches made,
+    request IDs still missing).
+    """
+    query = f"{request.get('requester')} requested from {request.get('vendor')}"
+    expected = run.expected_earlier_requests(request)
+    searches = 0
+    for delay in (0, *run.retry_delays):
+        if delay:
+            await asyncio.sleep(delay)
+        returned = await meko.search_memory(conversation_id, query, limit=200,
+                                            run_id=run.memory_conversation_id)
+        searches += 1
+        ours = run.memories_of_this_run(returned)
+        missing = expected - {r["request_id"] for r in related_requests(request, ours)}
+        if not missing:
+            break
+    return returned, ours, searches, sorted(missing)
+
+
+async def run(request, meko, llm, model, conversation_id, knowledge, this_run):
     """Check every rule for one request and record the Policy step.
 
     `request` holds the fields the Intake agent extracted. `knowledge` is the
     result retrieved once for the run (per-run mode); without it the agent
     makes its own searches in this request's conversation (per-request mode).
+    `this_run` (agents/run_context.Run) limits the memory search to this run.
     """
     request_id = request["request_id"]
 
@@ -139,8 +170,27 @@ async def run(request, meko, llm, model, conversation_id, knowledge=None):
                       "knowledge_conversation_id": knowledge.conversation_id,
                       "knowledge_searches_for_this_request": searches_here}
 
-    memory_query = f"{request.get('requester')} requested from {request.get('vendor')}"
-    memories = await meko.search_memory(conversation_id, memory_query, limit=200)
+    returned, memories, memory_searches, missing = await search_run_memory(
+        meko, request, conversation_id, this_run)
+    memory_meta = {"run_tag": this_run.tag, "memory_run_conversation_id": this_run.memory_conversation_id,
+                   "memories_searched": len(returned), "memories_from_this_run": len(memories),
+                   "memories_ignored_without_this_run_tag": len(returned) - len(memories),
+                   "memory_searches": memory_searches}
+    if missing:
+        error = (f"No decision was made for {request_id}: the memory of "
+                 f"{', '.join(missing)}, decided earlier in this run ({this_run.tag}), was not found "
+                 f"in Meko after {memory_searches} searches, so the split-purchase rule (E6) "
+                 f"could not be checked. Run the command again to retry.")
+        await meko.add_message(
+            conversation_id,
+            input_text=json.dumps(request),
+            output_text=json.dumps({"status": "failed", "error": str(error),
+                                    "missing_memories_of": missing, "knowledge": knowledge_used}),
+            reasoning=error,
+            metadata={"agent_role": ROLE, "step": 2, "request_id": request_id,
+                      "status": "failed", **knowledge_meta, **memory_meta},
+        )
+        raise MissingRunMemory(error)
 
     # Arithmetic and lookups are done in code and recorded with their sources.
     facts = compute_facts(request, chunk_list, memories)
@@ -155,7 +205,7 @@ async def run(request, meko, llm, model, conversation_id, knowledge=None):
             reasoning=str(error),
             metadata={"agent_role": ROLE, "step": 2, "request_id": request_id,
                       "status": "failed", "knowledge_chunk_ids": list(chunks),
-                      **knowledge_meta},
+                      **knowledge_meta, **memory_meta},
         )
         raise
     verified = code_checks(facts)
@@ -195,7 +245,7 @@ async def run(request, meko, llm, model, conversation_id, knowledge=None):
             ("Use the policy rules and reference data retrieved once for this run."
              if searches_here == 0 else
              "Retrieve the policy rules and reference data from Meko knowledge."),
-            "Search Meko memory for earlier requests by this requester to this vendor.",
+            "Search this run's Meko memories for earlier requests by this requester to this vendor.",
             "Work out amounts, budget, vendor status and split-purchase sums in code.",
             "Check every rule, R1 to R6 and E1 to E6, and pass the checks to the Approver.",
         ],
@@ -206,7 +256,7 @@ async def run(request, meko, llm, model, conversation_id, knowledge=None):
             "rules_that_apply": applying,
             "knowledge_chunk_ids": list(chunks),
             **knowledge_meta,
-            "memories_searched": len(memories),
+            **memory_meta,
             "memories_used": sorted(related_ids),
             "model_overruled_on": [o["rule"] for o in overrides],
             "model": model,
@@ -228,7 +278,7 @@ async def run(request, meko, llm, model, conversation_id, knowledge=None):
         "knowledge_conversation_id": knowledge.conversation_id,
         "knowledge_searches_for_this_request": searches_here,
         "memories": [memory_text(m) for m in relevant_memories],
-        "memories_searched": len(memories),
+        **memory_meta,
         "tokens": {"input": response.usage.input_tokens, "output": response.usage.output_tokens},
         "model": model,
     })

@@ -11,7 +11,10 @@ in the same Meko conversation:
      explanation and the decision cannot disagree. The Policy model's draft is kept in the Policy
      step of the trace but is not used;
   4. records the decision as its own step in the trace;
-  5. stores a memory of the outcome for later decisions to find.
+  5. stores a memory of the outcome for later decisions in the same run to find.
+     The memory is stored under the run's memory conversation (Meko's run_id)
+     with the run's tag in its metadata (agents/run_context.py), so other runs
+     ignore it.
 
 It makes no model call, so the final decision is always worked out in code.
 """
@@ -24,7 +27,7 @@ from agents.rules import RULE_IDS, final_outcome
 ROLE = "approver"
 
 
-async def run(request, policy, meko, conversation_id):
+async def run(request, policy, meko, conversation_id, this_run):
     """Record the final decision and the memory. Returns the decision dict."""
     request_id = request["request_id"]
     decision = final_outcome(policy["rule_checks"], policy["model_overruled_by_code_checks"],
@@ -54,11 +57,13 @@ async def run(request, policy, meko, conversation_id):
             "rules": decision["rules"],
             "reviewers": decision["reviewers"],
             "tier": decision["tier"],
+            "run_tag": this_run.tag,
+            "memory_run_conversation_id": this_run.memory_conversation_id,
         },
     )
 
     await meko.add_memory(
-        conversation_id,
+        this_run.memory_conversation_id,
         text=(
             f"Purchase request {request_id} dated {request.get('request_date')}: "
             f"{request.get('requester')} ({request.get('department')}) requested "
@@ -73,6 +78,9 @@ async def run(request, policy, meko, conversation_id):
             "amount_usd": request.get("amount_usd"),
             "request_date": request.get("request_date"),
             "recorded_by": ROLE,
+            "run_tag": this_run.tag,
+            "decision_conversation_id": conversation_id,
         },
     )
+    this_run.record_decided(request)
     return decision, message_id_of(message)
