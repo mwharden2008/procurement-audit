@@ -29,6 +29,9 @@ from test_policy_agent_offline import (REFERENCE_DOC, REFERENCE_TEXT, ROOT, Fake
                                        without)
 
 IDS = itertools.count(1)
+# Records and traces of the run of November 21, 2026, as committed before the full per-run run of
+# December 17, 2026 replaced them (user ID already "[removed]").
+OLDER = ROOT / "tests/fixtures/before_knowledge_modes"
 ALL_REQUESTS = sorted(json.loads((ROOT / "data/purchase_requests.json").read_text(encoding="utf-8")),
                       key=lambda r: (r["request_date"], r["request_id"]))
 
@@ -306,10 +309,30 @@ def test_page_names_the_knowledge_mode_in_plain_words(tmp_path, monkeypatch):
     assert "per-run" not in text and "knowledge_mode" not in text
 
 
-def test_page_says_an_older_record_was_retrieved_per_request():
+def test_page_says_an_older_record_was_retrieved_per_request(monkeypatch):
+    # An older record, saved before the way of retrieving was recorded (no knowledge_mode).
+    monkeypatch.setenv("EXPLAIN_RUNS_DIR", str(OLDER / "runs"))
+    assert "knowledge_mode" not in json.loads((OLDER / "runs/PR-004.json").read_text(encoding="utf-8"))
     text = page_text(load_page("PR-004"))
     assert "Retrieved for this request alone." in text
     assert "saved before the way of retrieving was recorded" in text
+
+
+def test_page_says_the_saved_record_was_retrieved_once_for_the_run():
+    # The record in runs/ from the full run of December 17, 2026, in per-run mode.
+    record = json.loads((ROOT / "runs/PR-004.json").read_text(encoding="utf-8"))
+    if record.get("knowledge_mode") != PER_RUN:
+        pytest.skip("runs/PR-004.json was not made in per-run mode")
+    app = load_page("PR-004")
+    text = page_text(app)
+    assert "Retrieved once for the whole run." in text
+    assert "This request made no knowledge base searches of its own." in text
+    assert f"with 11 searches of the Meko knowledge base in a separate Meko conversation " \
+           f"(ID {record['knowledge_conversation_id']})" in text
+    assert record["knowledge_conversation_id"] in [c.value for c in app.code]
+    assert "Retrieved for this request alone." not in text
+    assert "saved before the way of retrieving was recorded" not in text
+    assert "per-run" not in text and "knowledge_mode" not in text
 
 
 def trace_of(meko, record):
@@ -341,10 +364,38 @@ def test_report_names_the_knowledge_mode_in_plain_words(tmp_path):
 
 
 def test_report_counts_older_traces_as_per_request():
-    traces = audit_report.load_traces()
-    if not traces:
-        pytest.skip("no saved traces")
-    meko_use = section(audit_report.build_report(traces), 7)
+    # The 19 traces fetched on December 7, 2026, before the way of retrieving was recorded.
+    traces = audit_report.load_traces(OLDER / "traces")
+    assert len(traces) == 19
+    meko_use = section(audit_report.build_report(traces, runs_dir=OLDER / "runs"), 7)
     assert f"Retrieved for the request alone, in its own Meko conversation: {len(traces)} of " \
            f"{len(traces)}." in meko_use
     assert "| no |" in meko_use                          # older traces hold IDs, not text
+
+
+def test_report_counts_the_saved_traces_as_one_run():
+    # The traces in traces/ from the full run of December 17, 2026, in per-run mode.
+    traces = audit_report.load_traces()
+    if not traces:
+        pytest.skip("no saved traces")
+    metas = [next(m for m in t["conversation"]["messages"]
+                  if (m.get("metadata") or {}).get("agent_role") == "policy")["metadata"]
+             for t in traces]
+    if any(m.get("knowledge_mode") != PER_RUN for m in metas):
+        pytest.skip("the saved traces were not all made in per-run mode")
+    run_conversations = {m["knowledge_conversation_id"] for m in metas}
+    assert len(run_conversations) == 1
+    n = len(traces)
+    meko_use = section(audit_report.build_report(traces), 7)
+    assert f"Retrieved for the request alone, in its own Meko conversation: 0 of {n}." in meko_use
+    assert f"Retrieved once for a whole run, in a separate Meko conversation, and shared by " \
+           f"every request in that run: {n} of {n}." in meko_use
+    dated = sorted(json.loads((ROOT / "data/purchase_requests.json").read_text(encoding="utf-8")),
+                   key=lambda r: (r["request_date"], r["request_id"]))
+    used_for = ", ".join(r["request_id"] for r in dated
+                         if r["request_id"] in {t["request_id"] for t in traces})
+    assert f"Retrieved once in Meko conversation {run_conversations.pop()}, used for: " \
+           f"{used_for}." in meko_use
+    assert meko_use.count("| Retrieved once for the whole run |") == n
+    assert meko_use.count("| yes, all |") == n           # these traces hold each piece's text
+    assert "| no |" not in meko_use

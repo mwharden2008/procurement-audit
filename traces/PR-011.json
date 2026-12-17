@@ -1,23 +1,23 @@
 {
   "request_id": "PR-011",
-  "conversation_id": "f520451172a24df3bbe37bcd6dd3791f",
-  "fetched_at": "2026-12-08T00:30:17+00:00",
+  "conversation_id": "91a189bf3b5243f1b1c2c50be9d6228c",
+  "fetched_at": "2026-12-17T22:22:29+00:00",
   "source": "Meko conversation_get, include_messages=true",
   "conversation": {
-    "id": "f520451172a24df3bbe37bcd6dd3791f",
+    "id": "91a189bf3b5243f1b1c2c50be9d6228c",
     "agent_id": "procurement_audit",
     "user_id": "[removed]",
     "app_id": null,
     "run_id": null,
     "title": "PR-011: One GPU workstation for route-optimization modeling",
     "metadata": "{'request_id': 'PR-011', 'agents': ['intake', 'policy', 'approver']}",
-    "created_at": "2026-11-21 21:46:05.289000+00:00",
-    "updated_at": "2026-11-21 21:46:55.701000+00:00",
+    "created_at": "2026-12-17 22:20:55.268000+00:00",
+    "updated_at": "2026-12-17 22:21:06.885000+00:00",
     "message_count": 3,
     "messages": [
       {
-        "message_id": "a3158a3f27538d7e010f802d0c7dfa99",
-        "conversation_id": "f520451172a24df3bbe37bcd6dd3791f",
+        "message_id": "e63587408c9f47b0649492627a4c3cc6",
+        "conversation_id": "91a189bf3b5243f1b1c2c50be9d6228c",
         "input": {
           "request_id": "PR-011",
           "request_date": "2026-11-10",
@@ -69,11 +69,11 @@
           "status": "accepted",
           "missing_required_fields": []
         },
-        "created_at": "2026-11-21 21:46:06.230000+00:00"
+        "created_at": "2026-12-17 22:20:56.221000+00:00"
       },
       {
-        "message_id": "cf2290fe2db9494f788805630cfa7abb",
-        "conversation_id": "f520451172a24df3bbe37bcd6dd3791f",
+        "message_id": "693900f6e3202743b10331b0aba05aa0",
+        "conversation_id": "91a189bf3b5243f1b1c2c50be9d6228c",
         "input": {
           "request_id": "PR-011",
           "request_date": "2026-11-10",
@@ -125,7 +125,7 @@
             {
               "rule": "R6",
               "applies": false,
-              "evidence": "The item is a GPU workstation for route-optimization modeling, not gift cards, alcohol, or personal use.",
+              "evidence": "Category is it_hardware; not gift cards, alcohol, or personal use.",
               "decided_by": "model"
             },
             {
@@ -149,13 +149,13 @@
             {
               "rule": "E4",
               "applies": true,
-              "evidence": "The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.",
+              "evidence": "The category is IT hardware or software and no Pre-Approved IT Catalog item is named, so the item is not in the catalog.",
               "decided_by": "code check"
             },
             {
               "rule": "E5",
               "applies": false,
-              "evidence": "No conflict of interest is declared.",
+              "evidence": "Conflict of interest declared is false.",
               "decided_by": "model"
             },
             {
@@ -166,7 +166,7 @@
             }
           ],
           "model_overruled_by_code_checks": [],
-          "model_draft_explanation": "No reject rule applies: the vendor is approved, the budget covers the $4,300 request, and manager sign-off is recorded. The request is escalated because it is IT hardware not on the Pre-Approved IT Catalog, so it needs review by IT Security before it can proceed. The earlier $5,600 request by the same requester to the same vendor does not raise the combined tier, so the split-purchase rule does not apply.",
+          "model_draft_explanation": "No reject rules apply: the vendor is approved, the IT budget covers the $4,300 amount, the manager sign-off is recorded, and the request is complete. The request is escalated because it is IT hardware for an item that is not on the Pre-Approved IT Catalog, so IT Security must review it (E4). The earlier $5,600 request from the same requester to the same vendor does not push the combined amount into a higher approval tier, so the split-purchase rule does not apply.",
           "tier": "T2",
           "computed_facts": {
             "missing_required_fields": [],
@@ -193,6 +193,7 @@
               "Corvid USB-C docking station",
               "Lanternsoft Office Suite license"
             ],
+            "catalog_item_named": false,
             "item_is_in_pre_approved_it_catalog": false,
             "earlier_requests_same_requester_and_vendor_within_7_days": [
               {
@@ -200,19 +201,238 @@
                 "request_date": "2026-11-03",
                 "amount_usd": 5600,
                 "days_before": 7,
-                "memory_id": "877e488a-a6e0-4b96-8aa0-4adcdf0665a6"
+                "memory_id": "f6045b48-941d-4f59-bcd4-8c1c45fb9652"
               }
             ],
             "combined_amount_usd": 9900,
             "combined_tier": "T2",
             "highest_tier_of_any_single_request": "T2",
             "combined_tier_is_higher_than_each_request_alone": false
+          },
+          "knowledge": {
+            "mode": "per-run",
+            "retrieved_in_conversation": "8cb3fc378c45441b91ab515d174ec6c1",
+            "searches_for_this_request": 0,
+            "searches": [
+              {
+                "query": "required information a purchase request must include",
+                "chunk_ids": [
+                  "51a731bf-2a08-530c-8ef5-138fb7ff27fb",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2"
+                ]
+              },
+              {
+                "query": "approval tiers by amount: manager sign-off and competitive quotes",
+                "chunk_ids": [
+                  "2efbaf3b-63fb-5ae8-bb4a-eae3a8e4d6cc",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2"
+                ]
+              },
+              {
+                "query": "reject rules R1 to R6",
+                "chunk_ids": [
+                  "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2"
+                ]
+              },
+              {
+                "query": "escalate rules E1 to E6 and their reviewers",
+                "chunk_ids": [
+                  "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "2cea88c5-a254-5014-b233-ab4cef990cae"
+                ]
+              },
+              {
+                "query": "order of evaluation: reject rules take priority over escalate rules",
+                "chunk_ids": [
+                  "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "2245e0f0-a9f2-5931-92f0-fd05aa410beb"
+                ]
+              },
+              {
+                "query": "department budgets remaining by department",
+                "chunk_ids": [
+                  "bd5bc4cd-eb10-5428-a840-0322a5274949",
+                  "297e928a-d6bb-5109-9b3d-6dd4554244bf"
+                ]
+              },
+              {
+                "query": "Approved Vendor List: every vendor and its status",
+                "chunk_ids": [
+                  "a67b5814-a556-5fe7-bb11-f2befc26196e",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2",
+                  "bd5bc4cd-eb10-5428-a840-0322a5274949",
+                  "66d993f3-2949-5503-83ba-4d457d402f40",
+                  "2cea88c5-a254-5014-b233-ab4cef990cae",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2"
+                ]
+              },
+              {
+                "query": "vendors with status probation or suspended",
+                "chunk_ids": [
+                  "a67b5814-a556-5fe7-bb11-f2befc26196e",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "66d993f3-2949-5503-83ba-4d457d402f40"
+                ]
+              },
+              {
+                "query": "Pre-Approved IT Catalog items",
+                "chunk_ids": [
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "66d993f3-2949-5503-83ba-4d457d402f40"
+                ]
+              },
+              {
+                "query": "Pre-Approved IT Catalog: Corvid 27-inch monitor, Corvid USB-C docking station, Lanternsoft Office Suite license",
+                "chunk_ids": [
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2",
+                  "71727768-c4ed-52d3-a6b1-c1f84ea086da"
+                ]
+              },
+              {
+                "query": "end of the IT catalog list, then prohibited categories and IT categories",
+                "chunk_ids": [
+                  "71727768-c4ed-52d3-a6b1-c1f84ea086da",
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2"
+                ]
+              }
+            ],
+            "chunks": [
+              {
+                "id": "51a731bf-2a08-530c-8ef5-138fb7ff27fb",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 2. Required information\n\nA purchase request must include all of the following: requester, department, vendor, item description, category, amount in USD, request date, and a business justification.",
+                "found_by": [
+                  "required information a purchase request must include"
+                ]
+              },
+              {
+                "id": "d4bee058-0763-5031-8fd5-01ca463805c2",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 4. Reject rules\n\nA request is rejected if any of these rules applies.\n\nR1. Incomplete request. Any item of required information in section 2 is missing or blank.R2. Vendor not eligible. The vendor is not on the Approved Vendor List, or its status is \"suspended\".R3. Over budget. The amount is greater than the department's remaining budget for the quarter.R4. Missing manager sign-off. The amount is $1,000 or more and no manager sign-off is recorded.R5. Missing quotes. The amount is $10,000 or more and fewer than three quotes are attached. This rule does not apply when a sole-source justification is attached (see E2).R6. Prohibited item. The request is for gift cards, alcohol, or items for personal use.",
+                "found_by": [
+                  "required information a purchase request must include",
+                  "approval tiers by amount: manager sign-off and competitive quotes",
+                  "reject rules R1 to R6",
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended"
+                ]
+              },
+              {
+                "id": "2efbaf3b-63fb-5ae8-bb4a-eae3a8e4d6cc",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 3. Approval tiers\n\nThe tier is set by the request amount.\n\nTier: T1; Amount (USD): Under $1,000; Extra requirements: None\nTier: T2; Amount (USD): $1,000 to $9,999.99; Extra requirements: Manager sign-off\nTier: T3; Amount (USD): $10,000 to $49,999.99; Extra requirements: Manager sign-off and three competitive quotes\nTier: T4; Amount (USD): $50,000 and over; Extra requirements: Manager sign-off, three competitive quotes, and Finance Director review",
+                "found_by": [
+                  "approval tiers by amount: manager sign-off and competitive quotes"
+                ]
+              },
+              {
+                "id": "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 6. Order of evaluation\n\nCheck every reject rule (R1 to R6). If one or more applies, the decision is REJECT. Cite every reject rule that applies.Otherwise, check every escalate rule (E1 to E6). If one or more applies, the decision is ESCALATE. Cite every escalate rule that applies and name each reviewer.Otherwise, the decision is APPROVE.\n\nReject rules take priority over escalate rules. A request that is both over budget and high value is rejected, not escalated.",
+                "found_by": [
+                  "reject rules R1 to R6",
+                  "escalate rules E1 to E6 and their reviewers",
+                  "order of evaluation: reject rules take priority over escalate rules"
+                ]
+              },
+              {
+                "id": "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 5. Escalate rules\n\nA request that is not rejected is escalated if any of these rules applies.\n\nRule: E1. High value; Condition: The amount is $50,000 or more.; Reviewer: Finance Director\nRule: E2. Sole source; Condition: The amount is $10,000 or more and a sole-source justification is attached in place of three quotes.; Reviewer: Procurement Manager\nRule: E3. Vendor on probation; Condition: The vendor's status is \"probation\" and the amount is more than $2,500.; Reviewer: Procurement Manager\nRule: E4. Non-catalog IT; Condition: The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.; Reviewer: IT Security\nRule: E5. Conflict of interest; Condition: The requester has declared a personal or financial relationship with the vendor.; Reviewer: Compliance Officer\nRule: E6. Possible split purchase; Condition: The same requester submits two or more requests to the same vendor within 7 calendar days, and their combined amount falls in a higher tier than each request does alone. The later request is escalated.; Reviewer: Procurement Manager",
+                "found_by": [
+                  "escalate rules E1 to E6 and their reviewers",
+                  "order of evaluation: reject rules take priority over escalate rules",
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended",
+                  "Pre-Approved IT Catalog items"
+                ]
+              },
+              {
+                "id": "2cea88c5-a254-5014-b233-ab4cef990cae",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 8. Decision record\n\nEvery decision must record:\n\nthe request ID and the decision;the rule IDs that applied;the facts used, including vendor status, remaining budget, tier, and any earlier requests considered under E6;a plain-language explanation that a person outside Procurement can follow;the reviewer, when the decision is ESCALATE.",
+                "found_by": [
+                  "escalate rules E1 to E6 and their reviewers",
+                  "Approved Vendor List: every vendor and its status"
+                ]
+              },
+              {
+                "id": "2245e0f0-a9f2-5931-92f0-fd05aa410beb",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 1. Purpose\n\nThis policy sets the rules for deciding every purchase request. Each request ends in exactly one of three decisions:\n\nAPPROVE: the purchase may proceed.REJECT: the purchase may not proceed as submitted. The requester may fix the problem and resubmit.ESCALATE: the request is sent to a named human reviewer. The agent does not decide.\n\nEvery decision must cite the rule IDs that produced it.",
+                "found_by": [
+                  "order of evaluation: reject rules take priority over escalate rules"
+                ]
+              },
+              {
+                "id": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+                "document_id": "ae9e9746-9231-4688-8ce2-63f808cf8224",
+                "text": "{\n  \"note\": \"Fictional sample data for the ContextCon hackathon project. Harbor Ridge Distribution, its vendors, and its employees are invented.\",\n  \"quarter\": \"Q4 2026\",\n  \"department_budgets_remaining_usd\": {\n    \"Operations\": 120000,\n    \"Warehouse\": 45000,\n    \"IT\": 80000,\n    \"Facilities\": 30000,\n    \"HR\": 12000,\n    \"Marketing\": 18000\n  },\n  \"approved_vendor_list\": [\n    {\"vendor_id\": \"V-001\", \"name\": \"Summit Office Supply\", \"status\": \"approved\", \"supplies\": \"Office supplies and furniture\"},\n    {\"vendor_id\": \"V-002\", \"name\": \"Ironclad Pallet & Rack\", \"status\": \"approved\", \"supplies\": \"Warehouse equipment\"},\n    {\"vendor_id\": \"V-003\", \"name\": \"Bluewater Fleet Services\", \"status\": \"approved\", \"supplies\": \"Vehicle maintenance and fleet technology\"},\n    {\"vendor_id\": \"V-004\", \"name\": \"Corvid Systems\", \"status\": \"approved\", \"supplies\": \"IT hardware\"},\n    {\"vendor_id\": \"V-005\", \"name\": \"Lanternsoft\", \"status\": \"approved\", \"supplies\": \"Software\"},",
+                "found_by": [
+                  "department budgets remaining by department",
+                  "Approved Vendor List: every vendor and its status"
+                ]
+              },
+              {
+                "id": "297e928a-d6bb-5109-9b3d-6dd4554244bf",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 7. Budget checks\n\nEach department has a remaining budget for the current quarter, listed in the reference data. A request is within budget when its amount is less than or equal to that figure.",
+                "found_by": [
+                  "department budgets remaining by department"
+                ]
+              },
+              {
+                "id": "a67b5814-a556-5fe7-bb11-f2befc26196e",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > Appendix B. Vendor statuses\n\nThe current Approved Vendor List and department budgets are kept in data/reference_data.json.\n\nStatus: \"approved\"; Meaning: Eligible for all purchases.\nStatus: \"probation\"; Meaning: Eligible, but requests over $2,500 are escalated (E3).\nStatus: \"suspended\"; Meaning: Not eligible. Requests are rejected (R2).",
+                "found_by": [
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended"
+                ]
+              },
+              {
+                "id": "66d993f3-2949-5503-83ba-4d457d402f40",
+                "document_id": "ae9e9746-9231-4688-8ce2-63f808cf8224",
+                "text": "{\"vendor_id\": \"V-005\", \"name\": \"Lanternsoft\", \"status\": \"approved\", \"supplies\": \"Software\"},\n    {\"vendor_id\": \"V-006\", \"name\": \"Brightline Janitorial\", \"status\": \"probation\", \"status_reason\": \"Two missed service visits in October 2026\", \"supplies\": \"Cleaning services and supplies\"},\n    {\"vendor_id\": \"V-007\", \"name\": \"Redfern Packaging\", \"status\": \"approved\", \"supplies\": \"Packaging materials\"},\n    {\"vendor_id\": \"V-008\", \"name\": \"Keystone Safety Gear\", \"status\": \"approved\", \"supplies\": \"Safety equipment\"},\n    {\"vendor_id\": \"V-009\", \"name\": \"Apex Forklift Leasing\", \"status\": \"suspended\", \"status_reason\": \"Liability insurance lapsed in September 2026\", \"supplies\": \"Forklift leasing\"},\n    {\"vendor_id\": \"V-010\", \"name\": \"Halcyon Print Studio\", \"status\": \"approved\", \"supplies\": \"Printing and marketing materials\"}\n  ],\n  \"pre_approved_it_catalog\": [\n    {\"item\": \"Corvid C14 standard laptop\", \"vendor\": \"Corvid Systems\"},",
+                "found_by": [
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended",
+                  "Pre-Approved IT Catalog items"
+                ]
+              },
+              {
+                "id": "96b30d9a-0a14-5022-b9cf-952454d881f2",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > Appendix A. Pre-Approved IT Catalog\n\nIT hardware and software on this list do not trigger E4.\n\nItem: Corvid C14 standard laptop; Vendor: Corvid Systems\nItem: Corvid 27-inch monitor; Vendor: Corvid Systems\nItem: Corvid USB-C docking station; Vendor: Corvid Systems\nItem: Lanternsoft Office Suite license; Vendor: Lanternsoft",
+                "found_by": [
+                  "Approved Vendor List: every vendor and its status",
+                  "Pre-Approved IT Catalog items",
+                  "Pre-Approved IT Catalog: Corvid 27-inch monitor, Corvid USB-C docking station, Lanternsoft Office Suite license",
+                  "end of the IT catalog list, then prohibited categories and IT categories"
+                ]
+              },
+              {
+                "id": "71727768-c4ed-52d3-a6b1-c1f84ea086da",
+                "document_id": "ae9e9746-9231-4688-8ce2-63f808cf8224",
+                "text": "{\"item\": \"Corvid C14 standard laptop\", \"vendor\": \"Corvid Systems\"},\n    {\"item\": \"Corvid 27-inch monitor\", \"vendor\": \"Corvid Systems\"},\n    {\"item\": \"Corvid USB-C docking station\", \"vendor\": \"Corvid Systems\"},\n    {\"item\": \"Lanternsoft Office Suite license\", \"vendor\": \"Lanternsoft\"}\n  ],\n  \"prohibited_categories\": [\"gift_cards\", \"alcohol\", \"personal_use\"],\n  \"it_categories\": [\"it_hardware\", \"software\"]\n}",
+                "found_by": [
+                  "Pre-Approved IT Catalog: Corvid 27-inch monitor, Corvid USB-C docking station, Lanternsoft Office Suite license",
+                  "end of the IT catalog list, then prohibited categories and IT categories"
+                ]
+              }
+            ]
           }
         },
         "reasoning": "Rules that apply: E4. Rules where a code check overruled the model: none.",
         "plan": [
-          "Retrieve the policy rules and reference data from Meko knowledge.",
-          "Search Meko memory for earlier requests by this requester to this vendor.",
+          "Use the policy rules and reference data retrieved once for this run.",
+          "Search this run's Meko memories for earlier requests by this requester to this vendor.",
           "Work out amounts, budget, vendor status and split-purchase sums in code.",
           "Check every rule, R1 to R6 and E1 to E6, and pass the checks to the Approver."
         ],
@@ -233,23 +453,31 @@
             "2245e0f0-a9f2-5931-92f0-fd05aa410beb",
             "bd5bc4cd-eb10-5428-a840-0322a5274949",
             "297e928a-d6bb-5109-9b3d-6dd4554244bf",
-            "96b30d9a-0a14-5022-b9cf-952454d881f2",
-            "66d993f3-2949-5503-83ba-4d457d402f40",
             "a67b5814-a556-5fe7-bb11-f2befc26196e",
+            "66d993f3-2949-5503-83ba-4d457d402f40",
+            "96b30d9a-0a14-5022-b9cf-952454d881f2",
             "71727768-c4ed-52d3-a6b1-c1f84ea086da"
           ],
-          "memories_searched": 183,
+          "knowledge_mode": "per-run",
+          "knowledge_conversation_id": "8cb3fc378c45441b91ab515d174ec6c1",
+          "knowledge_searches_for_this_request": 0,
+          "run_tag": "run-20261217T221914Z-85a59a",
+          "memory_run_conversation_id": "8cb3fc378c45441b91ab515d174ec6c1",
+          "memories_searched": 16,
+          "memories_from_this_run": 11,
+          "memories_ignored_without_this_run_tag": 5,
+          "memory_searches": 1,
           "memories_used": [
-            "877e488a-a6e0-4b96-8aa0-4adcdf0665a6"
+            "f6045b48-941d-4f59-bcd4-8c1c45fb9652"
           ],
           "model_overruled_on": [],
           "model": "claude-haiku-5-5"
         },
-        "created_at": "2026-11-21 21:46:17.198000+00:00"
+        "created_at": "2026-12-17 22:21:01.186000+00:00"
       },
       {
-        "message_id": "096bb9ab875d77ce021edc12a0325fce",
-        "conversation_id": "f520451172a24df3bbe37bcd6dd3791f",
+        "message_id": "b3edb78c3b6f93a244c5fface7a8107b",
+        "conversation_id": "91a189bf3b5243f1b1c2c50be9d6228c",
         "input": {
           "request_id": "PR-011",
           "rule_checks": [
@@ -286,7 +514,7 @@
             {
               "rule": "R6",
               "applies": false,
-              "evidence": "The item is a GPU workstation for route-optimization modeling, not gift cards, alcohol, or personal use.",
+              "evidence": "Category is it_hardware; not gift cards, alcohol, or personal use.",
               "decided_by": "model"
             },
             {
@@ -310,13 +538,13 @@
             {
               "rule": "E4",
               "applies": true,
-              "evidence": "The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.",
+              "evidence": "The category is IT hardware or software and no Pre-Approved IT Catalog item is named, so the item is not in the catalog.",
               "decided_by": "code check"
             },
             {
               "rule": "E5",
               "applies": false,
-              "evidence": "No conflict of interest is declared.",
+              "evidence": "Conflict of interest declared is false.",
               "decided_by": "model"
             },
             {
@@ -337,9 +565,9 @@
           ],
           "tier": "T2",
           "facts_used": [
-            "E4: The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog."
+            "E4: The category is IT hardware or software and no Pre-Approved IT Catalog item is named, so the item is not in the catalog."
           ],
-          "explanation": "This request is not rejected, but it must be reviewed by the IT Security team before it can go ahead. The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.",
+          "explanation": "This request is not rejected, but it must be reviewed by the IT Security team before it can go ahead. The request, for one GPU workstation for route-optimization modeling, is for IT hardware or software that is not on the company's Pre-Approved IT Catalog. Computers and software that are not on the pre-approved list could put company systems or data at risk, so IT Security checks them first.",
           "rule_checks": [
             {
               "rule": "R1",
@@ -374,7 +602,7 @@
             {
               "rule": "R6",
               "applies": false,
-              "evidence": "The item is a GPU workstation for route-optimization modeling, not gift cards, alcohol, or personal use.",
+              "evidence": "Category is it_hardware; not gift cards, alcohol, or personal use.",
               "decided_by": "model"
             },
             {
@@ -398,13 +626,13 @@
             {
               "rule": "E4",
               "applies": true,
-              "evidence": "The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.",
+              "evidence": "The category is IT hardware or software and no Pre-Approved IT Catalog item is named, so the item is not in the catalog.",
               "decided_by": "code check"
             },
             {
               "rule": "E5",
               "applies": false,
-              "evidence": "No conflict of interest is declared.",
+              "evidence": "Conflict of interest declared is false.",
               "decided_by": "model"
             },
             {
@@ -441,6 +669,7 @@
               "Corvid USB-C docking station",
               "Lanternsoft Office Suite license"
             ],
+            "catalog_item_named": false,
             "item_is_in_pre_approved_it_catalog": false,
             "earlier_requests_same_requester_and_vendor_within_7_days": [
               {
@@ -448,7 +677,7 @@
                 "request_date": "2026-11-03",
                 "amount_usd": 5600,
                 "days_before": 7,
-                "memory_id": "877e488a-a6e0-4b96-8aa0-4adcdf0665a6"
+                "memory_id": "f6045b48-941d-4f59-bcd4-8c1c45fb9652"
               }
             ],
             "combined_amount_usd": 9900,
@@ -457,7 +686,7 @@
             "combined_tier_is_higher_than_each_request_alone": false
           }
         },
-        "reasoning": "This request is not rejected, but it must be reviewed by the IT Security team before it can go ahead. The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.",
+        "reasoning": "This request is not rejected, but it must be reviewed by the IT Security team before it can go ahead. The request, for one GPU workstation for route-optimization modeling, is for IT hardware or software that is not on the company's Pre-Approved IT Catalog. Computers and software that are not on the pre-approved list could put company systems or data at risk, so IT Security checks them first.",
         "plan": [
           "Take the Policy agent's rule checks.",
           "Apply reject rules before escalate rules to reach the decision.",
@@ -475,9 +704,11 @@
           "reviewers": [
             "IT Security"
           ],
-          "tier": "T2"
+          "tier": "T2",
+          "run_tag": "run-20261217T221914Z-85a59a",
+          "memory_run_conversation_id": "8cb3fc378c45441b91ab515d174ec6c1"
         },
-        "created_at": "2026-11-21 21:46:18.347000+00:00"
+        "created_at": "2026-12-17 22:21:02.251000+00:00"
       }
     ]
   }

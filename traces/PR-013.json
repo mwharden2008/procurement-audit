@@ -1,23 +1,23 @@
 {
   "request_id": "PR-013",
-  "conversation_id": "4081c691036143f0ab086892eac3ff1d",
-  "fetched_at": "2026-12-08T00:30:19+00:00",
+  "conversation_id": "0571083f9bb54866a0e3c7a2ffcba9bd",
+  "fetched_at": "2026-12-17T22:22:30+00:00",
   "source": "Meko conversation_get, include_messages=true",
   "conversation": {
-    "id": "4081c691036143f0ab086892eac3ff1d",
+    "id": "0571083f9bb54866a0e3c7a2ffcba9bd",
     "agent_id": "procurement_audit",
     "user_id": "[removed]",
     "app_id": null,
     "run_id": null,
     "title": "PR-013: Sixty high-visibility vests",
     "metadata": "{'request_id': 'PR-013', 'agents': ['intake', 'policy', 'approver']}",
-    "created_at": "2026-11-21 21:45:50.027000+00:00",
-    "updated_at": "2026-11-21 21:46:27.119000+00:00",
+    "created_at": "2026-12-17 22:20:47.248000+00:00",
+    "updated_at": "2026-12-17 22:20:59.175000+00:00",
     "message_count": 3,
     "messages": [
       {
-        "message_id": "321cd4d4f56bfc18a304fc8062bee089",
-        "conversation_id": "4081c691036143f0ab086892eac3ff1d",
+        "message_id": "9017636d7dc853e1ea7e67a085716bfc",
+        "conversation_id": "0571083f9bb54866a0e3c7a2ffcba9bd",
         "input": {
           "request_id": "PR-013",
           "request_date": "2026-11-09",
@@ -69,11 +69,11 @@
           "status": "accepted",
           "missing_required_fields": []
         },
-        "created_at": "2026-11-21 21:45:52.094000+00:00"
+        "created_at": "2026-12-17 22:20:48.220000+00:00"
       },
       {
-        "message_id": "05270cccb87894138e63c39b7b6ea728",
-        "conversation_id": "4081c691036143f0ab086892eac3ff1d",
+        "message_id": "dcf743458c1f812454e42082b9be1ef1",
+        "conversation_id": "0571083f9bb54866a0e3c7a2ffcba9bd",
         "input": {
           "request_id": "PR-013",
           "request_date": "2026-11-09",
@@ -125,7 +125,7 @@
             {
               "rule": "R6",
               "applies": false,
-              "evidence": "Safety vests for warehouse staff are not gift cards, alcohol, or personal-use items.",
+              "evidence": "Category is 'safety' (high-visibility vests), not gift cards, alcohol, or personal use.",
               "decided_by": "model"
             },
             {
@@ -155,7 +155,7 @@
             {
               "rule": "E5",
               "applies": false,
-              "evidence": "Conflict of interest declared is false.",
+              "evidence": "conflict_of_interest_declared is false.",
               "decided_by": "model"
             },
             {
@@ -166,7 +166,7 @@
             }
           ],
           "model_overruled_by_code_checks": [],
-          "model_draft_explanation": "Request PR-013 for sixty high-visibility vests ($900.00) from Keystone Safety Gear, an approved vendor, fits within the Warehouse remaining budget of $45,000.00. No rule requires a manager sign-off, quotes, or escalation at this amount, so the request is approved.",
+          "model_draft_explanation": "Request PR-013 for $900.00 from the Warehouse for sixty high-visibility vests from Keystone Safety Gear meets every policy check. The vendor is approved, the Warehouse has $45,000.00 remaining budget, and no other rule applies. The request can proceed.",
           "tier": "T1",
           "computed_facts": {
             "missing_required_fields": [],
@@ -188,12 +188,231 @@
             "vendor_status_source_chunk": "66d993f3-2949-5503-83ba-4d457d402f40",
             "category_is_it_hardware_or_software": false,
             "earlier_requests_same_requester_and_vendor_within_7_days": []
+          },
+          "knowledge": {
+            "mode": "per-run",
+            "retrieved_in_conversation": "8cb3fc378c45441b91ab515d174ec6c1",
+            "searches_for_this_request": 0,
+            "searches": [
+              {
+                "query": "required information a purchase request must include",
+                "chunk_ids": [
+                  "51a731bf-2a08-530c-8ef5-138fb7ff27fb",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2"
+                ]
+              },
+              {
+                "query": "approval tiers by amount: manager sign-off and competitive quotes",
+                "chunk_ids": [
+                  "2efbaf3b-63fb-5ae8-bb4a-eae3a8e4d6cc",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2"
+                ]
+              },
+              {
+                "query": "reject rules R1 to R6",
+                "chunk_ids": [
+                  "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2"
+                ]
+              },
+              {
+                "query": "escalate rules E1 to E6 and their reviewers",
+                "chunk_ids": [
+                  "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "2cea88c5-a254-5014-b233-ab4cef990cae"
+                ]
+              },
+              {
+                "query": "order of evaluation: reject rules take priority over escalate rules",
+                "chunk_ids": [
+                  "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "2245e0f0-a9f2-5931-92f0-fd05aa410beb"
+                ]
+              },
+              {
+                "query": "department budgets remaining by department",
+                "chunk_ids": [
+                  "bd5bc4cd-eb10-5428-a840-0322a5274949",
+                  "297e928a-d6bb-5109-9b3d-6dd4554244bf"
+                ]
+              },
+              {
+                "query": "Approved Vendor List: every vendor and its status",
+                "chunk_ids": [
+                  "a67b5814-a556-5fe7-bb11-f2befc26196e",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2",
+                  "bd5bc4cd-eb10-5428-a840-0322a5274949",
+                  "66d993f3-2949-5503-83ba-4d457d402f40",
+                  "2cea88c5-a254-5014-b233-ab4cef990cae",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2"
+                ]
+              },
+              {
+                "query": "vendors with status probation or suspended",
+                "chunk_ids": [
+                  "a67b5814-a556-5fe7-bb11-f2befc26196e",
+                  "d4bee058-0763-5031-8fd5-01ca463805c2",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "66d993f3-2949-5503-83ba-4d457d402f40"
+                ]
+              },
+              {
+                "query": "Pre-Approved IT Catalog items",
+                "chunk_ids": [
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2",
+                  "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                  "66d993f3-2949-5503-83ba-4d457d402f40"
+                ]
+              },
+              {
+                "query": "Pre-Approved IT Catalog: Corvid 27-inch monitor, Corvid USB-C docking station, Lanternsoft Office Suite license",
+                "chunk_ids": [
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2",
+                  "71727768-c4ed-52d3-a6b1-c1f84ea086da"
+                ]
+              },
+              {
+                "query": "end of the IT catalog list, then prohibited categories and IT categories",
+                "chunk_ids": [
+                  "71727768-c4ed-52d3-a6b1-c1f84ea086da",
+                  "96b30d9a-0a14-5022-b9cf-952454d881f2"
+                ]
+              }
+            ],
+            "chunks": [
+              {
+                "id": "51a731bf-2a08-530c-8ef5-138fb7ff27fb",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 2. Required information\n\nA purchase request must include all of the following: requester, department, vendor, item description, category, amount in USD, request date, and a business justification.",
+                "found_by": [
+                  "required information a purchase request must include"
+                ]
+              },
+              {
+                "id": "d4bee058-0763-5031-8fd5-01ca463805c2",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 4. Reject rules\n\nA request is rejected if any of these rules applies.\n\nR1. Incomplete request. Any item of required information in section 2 is missing or blank.R2. Vendor not eligible. The vendor is not on the Approved Vendor List, or its status is \"suspended\".R3. Over budget. The amount is greater than the department's remaining budget for the quarter.R4. Missing manager sign-off. The amount is $1,000 or more and no manager sign-off is recorded.R5. Missing quotes. The amount is $10,000 or more and fewer than three quotes are attached. This rule does not apply when a sole-source justification is attached (see E2).R6. Prohibited item. The request is for gift cards, alcohol, or items for personal use.",
+                "found_by": [
+                  "required information a purchase request must include",
+                  "approval tiers by amount: manager sign-off and competitive quotes",
+                  "reject rules R1 to R6",
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended"
+                ]
+              },
+              {
+                "id": "2efbaf3b-63fb-5ae8-bb4a-eae3a8e4d6cc",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 3. Approval tiers\n\nThe tier is set by the request amount.\n\nTier: T1; Amount (USD): Under $1,000; Extra requirements: None\nTier: T2; Amount (USD): $1,000 to $9,999.99; Extra requirements: Manager sign-off\nTier: T3; Amount (USD): $10,000 to $49,999.99; Extra requirements: Manager sign-off and three competitive quotes\nTier: T4; Amount (USD): $50,000 and over; Extra requirements: Manager sign-off, three competitive quotes, and Finance Director review",
+                "found_by": [
+                  "approval tiers by amount: manager sign-off and competitive quotes"
+                ]
+              },
+              {
+                "id": "ffaafc15-6a48-5b6e-aad7-9eb0a94bc3e0",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 6. Order of evaluation\n\nCheck every reject rule (R1 to R6). If one or more applies, the decision is REJECT. Cite every reject rule that applies.Otherwise, check every escalate rule (E1 to E6). If one or more applies, the decision is ESCALATE. Cite every escalate rule that applies and name each reviewer.Otherwise, the decision is APPROVE.\n\nReject rules take priority over escalate rules. A request that is both over budget and high value is rejected, not escalated.",
+                "found_by": [
+                  "reject rules R1 to R6",
+                  "escalate rules E1 to E6 and their reviewers",
+                  "order of evaluation: reject rules take priority over escalate rules"
+                ]
+              },
+              {
+                "id": "15d06d58-cb37-524c-8f96-9c5b56890a33",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 5. Escalate rules\n\nA request that is not rejected is escalated if any of these rules applies.\n\nRule: E1. High value; Condition: The amount is $50,000 or more.; Reviewer: Finance Director\nRule: E2. Sole source; Condition: The amount is $10,000 or more and a sole-source justification is attached in place of three quotes.; Reviewer: Procurement Manager\nRule: E3. Vendor on probation; Condition: The vendor's status is \"probation\" and the amount is more than $2,500.; Reviewer: Procurement Manager\nRule: E4. Non-catalog IT; Condition: The category is IT hardware or software and the item is not in the Pre-Approved IT Catalog.; Reviewer: IT Security\nRule: E5. Conflict of interest; Condition: The requester has declared a personal or financial relationship with the vendor.; Reviewer: Compliance Officer\nRule: E6. Possible split purchase; Condition: The same requester submits two or more requests to the same vendor within 7 calendar days, and their combined amount falls in a higher tier than each request does alone. The later request is escalated.; Reviewer: Procurement Manager",
+                "found_by": [
+                  "escalate rules E1 to E6 and their reviewers",
+                  "order of evaluation: reject rules take priority over escalate rules",
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended",
+                  "Pre-Approved IT Catalog items"
+                ]
+              },
+              {
+                "id": "2cea88c5-a254-5014-b233-ab4cef990cae",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 8. Decision record\n\nEvery decision must record:\n\nthe request ID and the decision;the rule IDs that applied;the facts used, including vendor status, remaining budget, tier, and any earlier requests considered under E6;a plain-language explanation that a person outside Procurement can follow;the reviewer, when the decision is ESCALATE.",
+                "found_by": [
+                  "escalate rules E1 to E6 and their reviewers",
+                  "Approved Vendor List: every vendor and its status"
+                ]
+              },
+              {
+                "id": "2245e0f0-a9f2-5931-92f0-fd05aa410beb",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 1. Purpose\n\nThis policy sets the rules for deciding every purchase request. Each request ends in exactly one of three decisions:\n\nAPPROVE: the purchase may proceed.REJECT: the purchase may not proceed as submitted. The requester may fix the problem and resubmit.ESCALATE: the request is sent to a named human reviewer. The agent does not decide.\n\nEvery decision must cite the rule IDs that produced it.",
+                "found_by": [
+                  "order of evaluation: reject rules take priority over escalate rules"
+                ]
+              },
+              {
+                "id": "bd5bc4cd-eb10-5428-a840-0322a5274949",
+                "document_id": "ae9e9746-9231-4688-8ce2-63f808cf8224",
+                "text": "{\n  \"note\": \"Fictional sample data for the ContextCon hackathon project. Harbor Ridge Distribution, its vendors, and its employees are invented.\",\n  \"quarter\": \"Q4 2026\",\n  \"department_budgets_remaining_usd\": {\n    \"Operations\": 120000,\n    \"Warehouse\": 45000,\n    \"IT\": 80000,\n    \"Facilities\": 30000,\n    \"HR\": 12000,\n    \"Marketing\": 18000\n  },\n  \"approved_vendor_list\": [\n    {\"vendor_id\": \"V-001\", \"name\": \"Summit Office Supply\", \"status\": \"approved\", \"supplies\": \"Office supplies and furniture\"},\n    {\"vendor_id\": \"V-002\", \"name\": \"Ironclad Pallet & Rack\", \"status\": \"approved\", \"supplies\": \"Warehouse equipment\"},\n    {\"vendor_id\": \"V-003\", \"name\": \"Bluewater Fleet Services\", \"status\": \"approved\", \"supplies\": \"Vehicle maintenance and fleet technology\"},\n    {\"vendor_id\": \"V-004\", \"name\": \"Corvid Systems\", \"status\": \"approved\", \"supplies\": \"IT hardware\"},\n    {\"vendor_id\": \"V-005\", \"name\": \"Lanternsoft\", \"status\": \"approved\", \"supplies\": \"Software\"},",
+                "found_by": [
+                  "department budgets remaining by department",
+                  "Approved Vendor List: every vendor and its status"
+                ]
+              },
+              {
+                "id": "297e928a-d6bb-5109-9b3d-6dd4554244bf",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > 7. Budget checks\n\nEach department has a remaining budget for the current quarter, listed in the reference data. A request is within budget when its amount is less than or equal to that figure.",
+                "found_by": [
+                  "department budgets remaining by department"
+                ]
+              },
+              {
+                "id": "a67b5814-a556-5fe7-bb11-f2befc26196e",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > Appendix B. Vendor statuses\n\nThe current Approved Vendor List and department budgets are kept in data/reference_data.json.\n\nStatus: \"approved\"; Meaning: Eligible for all purchases.\nStatus: \"probation\"; Meaning: Eligible, but requests over $2,500 are escalated (E3).\nStatus: \"suspended\"; Meaning: Not eligible. Requests are rejected (R2).",
+                "found_by": [
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended"
+                ]
+              },
+              {
+                "id": "66d993f3-2949-5503-83ba-4d457d402f40",
+                "document_id": "ae9e9746-9231-4688-8ce2-63f808cf8224",
+                "text": "{\"vendor_id\": \"V-005\", \"name\": \"Lanternsoft\", \"status\": \"approved\", \"supplies\": \"Software\"},\n    {\"vendor_id\": \"V-006\", \"name\": \"Brightline Janitorial\", \"status\": \"probation\", \"status_reason\": \"Two missed service visits in October 2026\", \"supplies\": \"Cleaning services and supplies\"},\n    {\"vendor_id\": \"V-007\", \"name\": \"Redfern Packaging\", \"status\": \"approved\", \"supplies\": \"Packaging materials\"},\n    {\"vendor_id\": \"V-008\", \"name\": \"Keystone Safety Gear\", \"status\": \"approved\", \"supplies\": \"Safety equipment\"},\n    {\"vendor_id\": \"V-009\", \"name\": \"Apex Forklift Leasing\", \"status\": \"suspended\", \"status_reason\": \"Liability insurance lapsed in September 2026\", \"supplies\": \"Forklift leasing\"},\n    {\"vendor_id\": \"V-010\", \"name\": \"Halcyon Print Studio\", \"status\": \"approved\", \"supplies\": \"Printing and marketing materials\"}\n  ],\n  \"pre_approved_it_catalog\": [\n    {\"item\": \"Corvid C14 standard laptop\", \"vendor\": \"Corvid Systems\"},",
+                "found_by": [
+                  "Approved Vendor List: every vendor and its status",
+                  "vendors with status probation or suspended",
+                  "Pre-Approved IT Catalog items"
+                ]
+              },
+              {
+                "id": "96b30d9a-0a14-5022-b9cf-952454d881f2",
+                "document_id": "9153808d-6e81-4669-8c3c-b44b3eb90efb",
+                "text": "Section: Harbor Ridge Distribution: Procurement Approval Policy > Appendix A. Pre-Approved IT Catalog\n\nIT hardware and software on this list do not trigger E4.\n\nItem: Corvid C14 standard laptop; Vendor: Corvid Systems\nItem: Corvid 27-inch monitor; Vendor: Corvid Systems\nItem: Corvid USB-C docking station; Vendor: Corvid Systems\nItem: Lanternsoft Office Suite license; Vendor: Lanternsoft",
+                "found_by": [
+                  "Approved Vendor List: every vendor and its status",
+                  "Pre-Approved IT Catalog items",
+                  "Pre-Approved IT Catalog: Corvid 27-inch monitor, Corvid USB-C docking station, Lanternsoft Office Suite license",
+                  "end of the IT catalog list, then prohibited categories and IT categories"
+                ]
+              },
+              {
+                "id": "71727768-c4ed-52d3-a6b1-c1f84ea086da",
+                "document_id": "ae9e9746-9231-4688-8ce2-63f808cf8224",
+                "text": "{\"item\": \"Corvid C14 standard laptop\", \"vendor\": \"Corvid Systems\"},\n    {\"item\": \"Corvid 27-inch monitor\", \"vendor\": \"Corvid Systems\"},\n    {\"item\": \"Corvid USB-C docking station\", \"vendor\": \"Corvid Systems\"},\n    {\"item\": \"Lanternsoft Office Suite license\", \"vendor\": \"Lanternsoft\"}\n  ],\n  \"prohibited_categories\": [\"gift_cards\", \"alcohol\", \"personal_use\"],\n  \"it_categories\": [\"it_hardware\", \"software\"]\n}",
+                "found_by": [
+                  "Pre-Approved IT Catalog: Corvid 27-inch monitor, Corvid USB-C docking station, Lanternsoft Office Suite license",
+                  "end of the IT catalog list, then prohibited categories and IT categories"
+                ]
+              }
+            ]
           }
         },
         "reasoning": "Rules that apply: none. Rules where a code check overruled the model: none.",
         "plan": [
-          "Retrieve the policy rules and reference data from Meko knowledge.",
-          "Search Meko memory for earlier requests by this requester to this vendor.",
+          "Use the policy rules and reference data retrieved once for this run.",
+          "Search this run's Meko memories for earlier requests by this requester to this vendor.",
           "Work out amounts, budget, vendor status and split-purchase sums in code.",
           "Check every rule, R1 to R6 and E1 to E6, and pass the checks to the Approver."
         ],
@@ -211,19 +430,30 @@
             "2cea88c5-a254-5014-b233-ab4cef990cae",
             "2245e0f0-a9f2-5931-92f0-fd05aa410beb",
             "bd5bc4cd-eb10-5428-a840-0322a5274949",
+            "297e928a-d6bb-5109-9b3d-6dd4554244bf",
+            "a67b5814-a556-5fe7-bb11-f2befc26196e",
             "66d993f3-2949-5503-83ba-4d457d402f40",
-            "a67b5814-a556-5fe7-bb11-f2befc26196e"
+            "96b30d9a-0a14-5022-b9cf-952454d881f2",
+            "71727768-c4ed-52d3-a6b1-c1f84ea086da"
           ],
-          "memories_searched": 159,
+          "knowledge_mode": "per-run",
+          "knowledge_conversation_id": "8cb3fc378c45441b91ab515d174ec6c1",
+          "knowledge_searches_for_this_request": 0,
+          "run_tag": "run-20261217T221914Z-85a59a",
+          "memory_run_conversation_id": "8cb3fc378c45441b91ab515d174ec6c1",
+          "memories_searched": 14,
+          "memories_from_this_run": 10,
+          "memories_ignored_without_this_run_tag": 4,
+          "memory_searches": 1,
           "memories_used": [],
           "model_overruled_on": [],
           "model": "claude-haiku-5-5"
         },
-        "created_at": "2026-11-21 21:46:03.354000+00:00"
+        "created_at": "2026-12-17 22:20:53.043000+00:00"
       },
       {
-        "message_id": "fe24b8adcdfbe0151eeed7b7ada6a423",
-        "conversation_id": "4081c691036143f0ab086892eac3ff1d",
+        "message_id": "14423a7cb8c44de3501dbc39a69c7855",
+        "conversation_id": "0571083f9bb54866a0e3c7a2ffcba9bd",
         "input": {
           "request_id": "PR-013",
           "rule_checks": [
@@ -260,7 +490,7 @@
             {
               "rule": "R6",
               "applies": false,
-              "evidence": "Safety vests for warehouse staff are not gift cards, alcohol, or personal-use items.",
+              "evidence": "Category is 'safety' (high-visibility vests), not gift cards, alcohol, or personal use.",
               "decided_by": "model"
             },
             {
@@ -290,7 +520,7 @@
             {
               "rule": "E5",
               "applies": false,
-              "evidence": "Conflict of interest declared is false.",
+              "evidence": "conflict_of_interest_declared is false.",
               "decided_by": "model"
             },
             {
@@ -307,7 +537,7 @@
           "reviewers": [],
           "tier": "T1",
           "facts_used": [],
-          "explanation": "This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $900.00 is within the department's remaining budget of $45,000.00. $900.00 is under $1,000, so no manager sign-off is needed.",
+          "explanation": "This request is approved. It meets every rule in the procurement policy. Keystone Safety Gear is on the company's Approved Vendor List, marked approved. This order, for $900.00, fits within the $45,000.00 the Warehouse department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order is under that.",
           "rule_checks": [
             {
               "rule": "R1",
@@ -342,7 +572,7 @@
             {
               "rule": "R6",
               "applies": false,
-              "evidence": "Safety vests for warehouse staff are not gift cards, alcohol, or personal-use items.",
+              "evidence": "Category is 'safety' (high-visibility vests), not gift cards, alcohol, or personal use.",
               "decided_by": "model"
             },
             {
@@ -372,7 +602,7 @@
             {
               "rule": "E5",
               "applies": false,
-              "evidence": "Conflict of interest declared is false.",
+              "evidence": "conflict_of_interest_declared is false.",
               "decided_by": "model"
             },
             {
@@ -406,7 +636,7 @@
             "earlier_requests_same_requester_and_vendor_within_7_days": []
           }
         },
-        "reasoning": "This request is approved. It meets every rule in the procurement policy. The vendor is on the Approved Vendor List with status 'approved'. $900.00 is within the department's remaining budget of $45,000.00. $900.00 is under $1,000, so no manager sign-off is needed.",
+        "reasoning": "This request is approved. It meets every rule in the procurement policy. Keystone Safety Gear is on the company's Approved Vendor List, marked approved. This order, for $900.00, fits within the $45,000.00 the Warehouse department has left this quarter. Orders of $1,000 or more need a manager's sign-off, and this order is under that.",
         "plan": [
           "Take the Policy agent's rule checks.",
           "Apply reject rules before escalate rules to reach the decision.",
@@ -420,9 +650,11 @@
           "decision": "APPROVE",
           "rules": [],
           "reviewers": [],
-          "tier": "T1"
+          "tier": "T1",
+          "run_tag": "run-20261217T221914Z-85a59a",
+          "memory_run_conversation_id": "8cb3fc378c45441b91ab515d174ec6c1"
         },
-        "created_at": "2026-11-21 21:46:04.052000+00:00"
+        "created_at": "2026-12-17 22:20:53.874000+00:00"
       }
     ]
   }
